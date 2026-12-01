@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "driver": {
+    "kind": "generic"
+  },
+  "model_id": "resistive-divider",
+  "solver_revision": "ngspice 44.2, linear DC operating point",
+  "executable": "/usr/bin/ngspice",
+  "model": "divider.inc",
+  "inputs": {
+    "Vin": "V"
+  },
+  "outputs": {
+    "Vout": "V"
+  },
+  "args": [
+    "-n",
+    "-b",
+    "{{input}}"
+  ],
+  "input_template": "DC divider\nVdrive in 0 {{param:Vin}}\n.include {{model}}\n.control\nop\nif length(v(out)) = 1\nlet vm = v(out)\necho \"status,converged,voltage\" > {{output}}\necho \"succeeded,true,$&vm\" >> {{output}}\nend\nquit\n.endc\n.end\n",
+  "output_file": "output.csv",
+  "output_format": {
+    "kind": "table",
+    "delimiter": ",",
+    "status_column": "status",
+    "convergence_column": "converged",
+    "columns": {
+      "Vout": "voltage"
+    }
+  },
+  "cache": false,
+  "timeout_ms": 60000
+}

@@ -1,0 +1,109 @@
+{
+  "version": "0.3.0",
+  "date": "2026-12-01",
+  "rustc": "1.100.1",
+  "platforms": {
+    "linux": {
+      "execution": "Linux x86_64, glibc 2.41, X11",
+      "archive": "ntk-0.3.0-linux-x86_64.tar.gz",
+      "archive_bytes": 4831592,
+      "payload_bytes": 10569927,
+      "sha256": "f86be06a5c1e031ab8db754d6c1261fcb0d2df789201657a6d40df04276b7980",
+      "evaluated_temperature_degC": 499.75,
+      "cache_on_repeat": "hit",
+      "same_source_directory": true,
+      "heater_root_kW": 47.53049234040407,
+      "accepted_evaluations": 8,
+      "gui_experiments": [
+        {
+          "name": "Batch",
+          "finished": true,
+          "evaluations": 8
+        },
+        {
+          "name": "DC divider",
+          "finished": true,
+          "evaluations": 3
+        }
+      ],
+      "queue_completed_on_first_and_repeated_command": [
+        3,
+        3
+      ],
+      "interrupt_and_resume": {
+        "signal": "SIGINT",
+        "cancelled": true,
+        "accepted_on_resume": 8,
+        "root_on_resume": 47.53049234040407
+      }
+    },
+    "windows": {
+      "execution": "Windows x64 GNU binaries on Wine 10.0, X11",
+      "archive": "ntk-0.3.0-windows-x64.zip",
+      "archive_bytes": 4082424,
+      "payload_bytes": 8113879,
+      "sha256": "3b03c441dd3da665d223389676f5a15c65f22a67757dcb0e411611d67f6dfd6f",
+      "evaluated_temperature_degC": 499.75,
+      "cache_on_repeat": "hit",
+      "same_source_directory": true,
+      "heater_root_kW": 47.53049234040407,
+      "accepted_evaluations": 8,
+      "gui_experiments": [
+        {
+          "name": "Batch",
+          "finished": true,
+          "evaluations": 8
+        }
+      ],
+      "one_ms_timeout": "terminated"
+    }
+  },
+  "ngspice": {
+    "version": "44.2",
+    "executable_sha256": "5854f6506e3e54e0553b687401a5d82aec82229c2c28a93b7eb37b6e079dda84",
+    "model_sha256": "52931959b46b32ea766988245b9c994fe3f5936e8974f465a4445a9e9a8bf297",
+    "cache": false,
+    "analysis": "DC operating point, 2 kohm upper and 1 kohm lower resistor",
+    "evaluations": [
+      {
+        "Vin_V": 0,
+        "expected_V": 0.0,
+        "Vout_V": 0.0,
+        "elapsed_ms": 10
+      },
+      {
+        "Vin_V": 3,
+        "expected_V": 1.0,
+        "Vout_V": 1.0,
+        "elapsed_ms": 10
+      },
+      {
+        "Vin_V": 9,
+        "expected_V": 3.0,
+        "Vout_V": 3.0,
+        "elapsed_ms": 10
+      },
+      {
+        "Vin_V": 12,
+        "expected_V": 4.0,
+        "Vout_V": 4.0,
+        "elapsed_ms": 20
+      }
+    ],
+    "root_search": {
+      "target_Vout_V": 3,
+      "interval_V": [
+        0,
+        12
+      ],
+      "Vin_V": 9.0,
+      "accepted_evaluations": 3,
+      "residual_V": 0.0
+    }
+  },
+  "commercial_solvers": {
+    "COMSOL Batch": "launcher protocol test only",
+    "ANSYS MAPDL Batch": "launcher protocol test only"
+  },
+  "workspace_tests_passed": 61
+}

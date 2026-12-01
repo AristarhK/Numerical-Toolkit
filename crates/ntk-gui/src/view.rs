@@ -59,6 +59,8 @@ enum Action {
 
 pub(crate) struct Desktop {
     workspace: Workspace,
+    connections: crate::connect::Connections,
+    show_connections: bool,
     draft: Draft,
     creating: bool,
     lang: Language,
@@ -126,6 +128,8 @@ impl Desktop {
         });
         let mut app = Self {
             workspace,
+            connections: Default::default(),
+            show_connections: false,
             draft: Draft::default(),
             creating: true,
             lang: Language::default(),
@@ -144,6 +148,7 @@ impl Desktop {
         let result: Result<Option<String>> = (|| {
             match action {
                 Action::New => {
+                    self.show_connections = false;
                     self.creating = true;
                     self.draft = Draft::default();
                     if l.english {
@@ -152,6 +157,7 @@ impl Desktop {
                 }
                 Action::Select(id) => {
                     self.workspace.select(id)?;
+                    self.show_connections = false;
                     self.creating = false;
                     self.reading.clear();
                 }
@@ -192,6 +198,13 @@ impl Desktop {
 
     fn frame(&mut self, ctx: &egui::Context) {
         let mut action = None;
+        if let Some(result) = self.connections.poll(ctx) {
+            let refresh = self.workspace.refresh();
+            match (result, refresh) {
+                (Ok(id), Ok(())) => self.dispatch(Action::Select(id)),
+                (Err(e), _) | (_, Err(e)) => self.feedback = Some((format!("{e:#}"), true)),
+            }
+        }
         let l = self.lang;
         egui::TopBottomPanel::top("masthead")
             .frame(egui::Frame::new().fill(PANEL).inner_margin(12))
@@ -248,6 +261,16 @@ impl Desktop {
                 {
                     action = Some(Action::New);
                 }
+                if ui
+                    .selectable_label(
+                        self.show_connections,
+                        l.t("Подключение решателя", "Solver connection"),
+                    )
+                    .clicked()
+                {
+                    self.show_connections = true;
+                    self.feedback = None;
+                }
                 ui.add_space(12.0);
                 ui.horizontal(|ui| {
                     label(
@@ -269,7 +292,8 @@ impl Desktop {
                     .id_salt("saved list")
                     .show(ui, |ui| {
                         for row in &self.workspace.rows {
-                            let selected = !self.creating
+                            let selected = !self.show_connections
+                                && !self.creating
                                 && self
                                     .workspace
                                     .active
@@ -295,7 +319,19 @@ impl Desktop {
                 egui::ScrollArea::vertical()
                     .id_salt(if self.creating { "setup" } else { "analysis" })
                     .show(ui, |ui| {
-                        if self.creating {
+                        if self.show_connections {
+                            let id = self
+                                .workspace
+                                .active
+                                .as_ref()
+                                .filter(|a| {
+                                    a.state.config().model_hash.starts_with("sha256:")
+                                        && a.report.stop_reason.is_none()
+                                })
+                                .map(|a| a.row.id);
+                            self.connections
+                                .show(ui, &self.workspace.dir, id, l.english);
+                        } else if self.creating {
                             if setup(ui, &mut self.draft, l) {
                                 action = Some(Action::Create);
                             }
@@ -488,7 +524,15 @@ fn analysis(
         .results()
         .first()
         .is_some_and(|r| r.metadata.get("synthetic").is_some_and(|v| v == "true"));
-    let mode = if synthetic {
+    let mode = if cfg.model_hash.starts_with("sha256:")
+        && active
+            .state
+            .results()
+            .iter()
+            .all(|r| r.metadata.contains_key("run_dir"))
+    {
+        l.t("Внешний решатель", "External solver")
+    } else if synthetic {
         l.t("Синтетическая модель", "Synthetic model")
     } else {
         l.t("Ручной ввод", "Manual input")

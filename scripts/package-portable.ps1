@@ -44,7 +44,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $RepoDir 'portable/README.md') -Destination (Join-Path $Package 'README.txt')
     Copy-Item -LiteralPath (Join-Path $RepoDir 'LICENSE') -Destination (Join-Path $Package 'LICENSE-existing.txt')
     Copy-Item -LiteralPath (Join-Path $RepoDir 'examples/solver-request.json') -Destination (Join-Path $Package 'examples')
-    foreach ($Doc in @('USER_GUIDE_RU.md','NUMERICAL_METHODS.md','PORTABLE_BUILD.md')) {
+    Get-ChildItem -LiteralPath (Join-Path $RepoDir 'adapters') | Copy-Item -Recurse -Destination (Join-Path $Package 'adapters')
+    foreach ($Doc in @('USER_GUIDE_RU.md','NUMERICAL_METHODS.md','PORTABLE_BUILD.md','SOLVER_CONNECT.md','COMSOL_INTEGRATION.md','ANSYS_INTEGRATION.md')) {
         Copy-Item -LiteralPath (Join-Path $RepoDir "docs/$Doc") -Destination (Join-Path $Package 'docs')
     }
     foreach ($Report in @('reference-scipy.md', 'reference-scipy.json')) {

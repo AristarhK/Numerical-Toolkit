@@ -1,0 +1,193 @@
+use anyhow::{bail, ensure, Context, Result};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::path::{Component, Path, PathBuf};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "kind", deny_unknown_fields)]
+pub enum Driver {
+    Generic,
+    ComsolBatch { study: String },
+    MapdlBatch,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "kind", deny_unknown_fields)]
+pub enum Output {
+    Json,
+    /// A header and one data row. Keys in columns are NTK output names.
+    Table {
+        delimiter: char,
+        status_column: String,
+        convergence_column: String,
+        columns: BTreeMap<String, String>,
+    },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Profile {
+    pub version: u32,
+    pub driver: Driver,
+    pub model_id: String,
+    /// Includes solver version and revisions of external data/libraries not in the model file.
+    pub solver_revision: String,
+    pub executable: PathBuf,
+    pub model: PathBuf,
+    /// Map from a flat run-directory filename to a dependency of the model.
+    #[serde(default)]
+    pub resources: BTreeMap<String, PathBuf>,
+    /// Launcher subcommands placed before built-in driver arguments, e.g. "batch".
+    #[serde(default)]
+    pub prefix_args: Vec<String>,
+    pub inputs: BTreeMap<String, String>,
+    pub outputs: BTreeMap<String, String>,
+    #[serde(default)]
+    pub args: Vec<String>,
+    #[serde(default)]
+    pub input_template: Option<String>,
+    pub output_file: String,
+    pub output_format: Output,
+    pub timeout_ms: u64,
+    #[serde(default)]
+    pub cache: bool,
+    #[serde(default = "success")]
+    pub success_codes: Vec<i32>,
+}
+fn success() -> Vec<i32> {
+    vec![0]
+}
+pub(super) fn simple_name(s: &str) -> bool {
+    !s.is_empty()
+        && s.bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-' | b'.'))
+        && Path::new(s)
+            .components()
+            .all(|c| matches!(c, Component::Normal(_)))
+}
+impl Profile {
+    pub(super) fn validate(&self) -> Result<()> {
+        ensure!(self.version == 1, "unsupported connection profile version");
+        ensure!(
+            !self.model_id.trim().is_empty() && !self.solver_revision.trim().is_empty(),
+            "model_id and solver_revision required"
+        );
+        ensure!(
+            self.timeout_ms > 0 && !self.success_codes.is_empty(),
+            "positive timeout and success_codes required"
+        );
+        ensure!(
+            !self.inputs.is_empty() && !self.outputs.is_empty(),
+            "declare inputs and outputs"
+        );
+        for (k, v) in self.inputs.iter().chain(&self.outputs) {
+            ensure!(
+                k.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+                    && k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                    && !v.trim().is_empty(),
+                "invalid name or missing unit for {k}"
+            );
+        }
+        let mut occupied: std::collections::BTreeSet<_> = [
+            "request.json",
+            "input.txt",
+            "input.dat",
+            "model.mph",
+            "model.bin",
+            "model.dat",
+            "solved.mph",
+            "stdout.log",
+            "stderr.log",
+            "mapdl.log",
+            "launch.json",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+        for name in std::iter::once(&self.output_file).chain(self.resources.keys()) {
+            let lower = name.to_ascii_lowercase();
+            let stem = lower.split('.').next().unwrap_or_default();
+            let device = matches!(stem, "con" | "aux" | "prn" | "nul")
+                || ["com", "lpt"].iter().any(|prefix| {
+                    stem.strip_prefix(prefix)
+                        .is_some_and(|n| matches!(n.as_bytes(), [b'1'..=b'9']))
+                });
+            ensure!(
+                simple_name(name) && !name.ends_with('.') && !device && occupied.insert(lower),
+                "output_file and resources require distinct portable filenames: {name}"
+            );
+        }
+        if let Driver::ComsolBatch { study } = &self.driver {
+            ensure!(simple_name(study), "invalid COMSOL study tag");
+        }
+        if matches!(self.driver, Driver::MapdlBatch) {
+            ensure!(
+                self.input_template.is_none(),
+                "MAPDL uses the configured model as its APDL template"
+            );
+        }
+        if let Output::Table {
+            delimiter,
+            status_column,
+            convergence_column,
+            columns,
+        } = &self.output_format
+        {
+            ensure!(
+                [',', ';', '\t'].contains(delimiter),
+                "table delimiter must be comma, semicolon or tab"
+            );
+            ensure!(
+                columns.keys().eq(self.outputs.keys()),
+                "map every output to one column"
+            );
+            let mut used = std::collections::BTreeSet::new();
+            for k in columns.values().chain([status_column, convergence_column]) {
+                ensure!(
+                    !k.is_empty() && used.insert(k),
+                    "column names must be distinct"
+                );
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn program(&self, base: &Path) -> Result<PathBuf> {
+        let path = base.join(&self.executable);
+        #[cfg(windows)]
+        let path = if !path.is_file() && path.extension().is_none() {
+            path.with_extension("exe")
+        } else {
+            path
+        };
+        let full = path
+            .canonicalize()
+            .with_context(|| format!("executable {}", path.display()))?;
+        ensure!(full.is_file(), "expected executable file");
+        #[cfg(windows)]
+        ensure!(
+            full.extension()
+                .is_some_and(|s| s.eq_ignore_ascii_case("exe")),
+            "configure a native .exe executable"
+        );
+        Ok(full)
+    }
+}
+
+/// Expand only explicit NTK placeholders. No shell, expression evaluation or recursive substitution.
+pub(super) fn render(template: &str, vars: &BTreeMap<String, String>) -> Result<String> {
+    let mut result = String::new();
+    let mut remaining = template;
+    while let Some((head, tail)) = remaining.split_once("{{") {
+        result.push_str(head);
+        let Some((key, rest)) = tail.split_once("}}") else {
+            bail!("unclosed template placeholder")
+        };
+        result.push_str(
+            vars.get(key)
+                .with_context(|| format!("unknown template placeholder {key}"))?,
+        );
+        remaining = rest;
+    }
+    result.push_str(remaining);
+    Ok(result)
+}

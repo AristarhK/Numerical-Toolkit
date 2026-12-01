@@ -246,22 +246,28 @@ impl ManualExperiment {
         solver: &mut S,
         cancel: &AtomicBool,
     ) -> Result<RootReport, RuntimeError> {
-        while !cancel.load(Ordering::Relaxed) {
-            let Some(request) = self.ask()? else {
-                break;
-            };
-            solver.validate(&request)?;
-            let evaluated = solver.evaluate(&request).map_err(RuntimeError::from);
-            let accepted = evaluated.and_then(|result| self.tell(result));
-            if let Err(error) = accepted {
-                self.failed_attempts.push(FailedEvaluation {
-                    request,
-                    error: error.to_string(),
-                });
-                return Err(error);
-            }
-        }
+        while !cancel.load(Ordering::Relaxed) && self.step(solver)? {}
         Ok(self.report())
+    }
+
+    /// Perform one pending solver call, allowing durable checkpoints between evaluations.
+    pub fn step<S: Solver>(&mut self, solver: &mut S) -> Result<bool, RuntimeError> {
+        let Some(request) = self.ask()? else {
+            return Ok(false);
+        };
+        solver.validate(&request)?;
+        let accepted = solver
+            .evaluate(&request)
+            .map_err(RuntimeError::from)
+            .and_then(|result| self.tell(result));
+        if let Err(error) = accepted {
+            self.failed_attempts.push(FailedEvaluation {
+                request,
+                error: error.to_string(),
+            });
+            return Err(error);
+        }
+        Ok(true)
     }
 
     pub fn validate(&self) -> Result<(), RuntimeError> {

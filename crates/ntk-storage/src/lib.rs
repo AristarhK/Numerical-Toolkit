@@ -1,6 +1,7 @@
 //! Local SQLite catalogue of resumable numerical experiments.
 #![forbid(unsafe_code)]
 
+use ntk_core::{EvaluationRequest, EvaluationResult, SolverError};
 use ntk_runtime::{ManualExperiment, RuntimeError};
 use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
 use std::{fs, path::Path, time::Duration};
@@ -13,6 +14,8 @@ const COLUMNS: &str = "id, name, revision, evaluations, finished, updated_at";
 
 #[derive(Debug, Error)]
 pub enum StorageError {
+    #[error(transparent)]
+    InvalidEvaluation(#[from] SolverError),
     #[error("could not access the experiment directory: {0}")]
     Io(#[from] std::io::Error),
     #[error("SQLite: {0}")]
@@ -122,8 +125,41 @@ impl Store {
             tx.pragma_update(None, "application_id", APPLICATION_ID)?;
             tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         }
+        tx.execute_batch("CREATE TABLE IF NOT EXISTS solver_cache (request TEXT PRIMARY KEY, result BLOB NOT NULL) STRICT;")?;
         tx.commit()?;
         Ok(Self { db })
+    }
+
+    /// The batch adapter binds model_hash to the model, executable, profile and adapter version.
+    pub fn cached_evaluation(
+        &self,
+        request: &EvaluationRequest,
+    ) -> Result<Option<EvaluationResult>, StorageError> {
+        let key = serde_json::to_string(request)?;
+        let bytes: Option<Vec<u8>> = self
+            .db
+            .query_row(
+                "SELECT result FROM solver_cache WHERE request=?1",
+                [key],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(bytes) = bytes else {
+            return Ok(None);
+        };
+        let result: EvaluationResult = serde_json::from_slice(&bytes)?;
+        result.validate_for(request)?;
+        Ok(Some(result))
+    }
+
+    pub fn cache_evaluation(
+        &self,
+        request: &EvaluationRequest,
+        result: &EvaluationResult,
+    ) -> Result<(), StorageError> {
+        result.validate_for(request)?;
+        self.db.execute("INSERT INTO solver_cache(request,result) VALUES (?1,?2) ON CONFLICT(request) DO NOTHING", params![serde_json::to_string(request)?, serde_json::to_vec(result)?])?;
+        Ok(())
     }
 
     /// Most recently edited first. Ordering stays deterministic for same-second updates.

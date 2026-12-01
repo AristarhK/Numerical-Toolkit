@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "driver": {"kind":"comsol_batch","study":"std1"},
+  "model_id": "user-thermal-model",
+  "solver_revision": "replace with installed COMSOL version and external data revision",
+  "executable": "/path/to/comsolbatch",
+  "model": "user-model.mph",
+  "inputs": {"P":"kW"}, "outputs": {"T":"degC"},
+  "args": [],
+  "output_file": "temperature.csv",
+  "output_format": {"kind":"table","delimiter":",","status_column":"status","convergence_column":"converged","columns":{"T":"temperature_degC"}},
+  "timeout_ms": 1800000,
+  "cache": false
+}

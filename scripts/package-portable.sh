@@ -63,7 +63,8 @@ done
 install -m 644 -- "$repo_dir/portable/README.md" "$package/README.txt"
 install -m 644 -- "$repo_dir/LICENSE" "$package/LICENSE-existing.txt"
 install -m 644 -- "$repo_dir/examples/solver-request.json" "$package/examples/"
-for doc in USER_GUIDE_RU.md NUMERICAL_METHODS.md PORTABLE_BUILD.md; do
+cp -R -- "$repo_dir/adapters/." "$package/adapters/"
+for doc in USER_GUIDE_RU.md NUMERICAL_METHODS.md PORTABLE_BUILD.md SOLVER_CONNECT.md COMSOL_INTEGRATION.md ANSYS_INTEGRATION.md; do
   install -m 644 -- "$repo_dir/docs/$doc" "$package/docs/"
 done
 install -m 644 -- "$repo_dir/benchmarks/reference-scipy.md" "$repo_dir/benchmarks/reference-scipy.json" "$package/benchmarks/"

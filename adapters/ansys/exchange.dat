@@ -1,0 +1,11 @@
+! Arithmetic smoke deck only. No FE model or solve in this example.
+P_IN={{param:P}}
+T_OUT=20+12*P_IN-0.04*P_IN**2
+*CFOPEN,temperature,csv
+*VWRITE
+('status,converged,temperature_degC')
+*VWRITE,T_OUT
+('succeeded,true,',E22.14)
+*CFCLOS
+FINISH
+/EXIT,NOSAVE

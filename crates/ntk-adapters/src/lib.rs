@@ -1,6 +1,8 @@
 //! Built-in analytic test adapter. This is synthetic data, not COMSOL/ANSYS output.
 #![forbid(unsafe_code)]
 
+pub mod batch;
+
 use std::{collections::BTreeMap, time::Instant};
 
 use ntk_core::{

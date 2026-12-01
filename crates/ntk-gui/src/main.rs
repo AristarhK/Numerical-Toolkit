@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod chart;
+mod connect;
 mod view;
 mod workspace;
 

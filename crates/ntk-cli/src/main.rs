@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod reports;
+mod solver;
 
 use anyhow::{bail, Context, Result};
 use clap::{Args, Parser, Subcommand, ValueEnum};
@@ -22,6 +23,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Configure and run external batch solvers.
+    Solver {
+        #[command(subcommand)]
+        command: Box<solver::SolverCommand>,
+    },
     /// Solve an explicitly selected analytical test function.
     Root(RootArgs),
     /// Resume manual ask/tell experiments using external results.
@@ -224,6 +230,12 @@ fn solve_test(
 }
 
 fn manual(command: ManualCommand) -> Result<()> {
+    let _lock = match &command {
+        ManualCommand::Start { state, .. }
+        | ManualCommand::Ask { state }
+        | ManualCommand::Tell { state, .. } => Some(solver::lock_state(state)?),
+        ManualCommand::Export { .. } => None,
+    };
     match command {
         ManualCommand::Start {
             state,
@@ -293,6 +305,7 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     tracing::debug!("running NTK command");
     match cli.command {
+        Command::Solver { command } => solver::dispatch(*command)?,
         Command::Root(args) => {
             let report = solve_test(
                 args.method.into(),

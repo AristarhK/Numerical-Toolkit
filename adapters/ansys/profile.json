@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "driver": {"kind":"mapdl_batch"},
+  "model_id": "mapdl-apdl-exchange-example",
+  "solver_revision": "replace with installed MAPDL version",
+  "executable": "/path/to/ansys",
+  "model": "exchange.dat",
+  "inputs": {"P":"kW"}, "outputs":{"T":"degC"},
+  "output_file":"temperature.csv",
+  "output_format":{"kind":"table","delimiter":",","status_column":"status","convergence_column":"converged","columns":{"T":"temperature_degC"}},
+  "timeout_ms":1800000,
+  "cache":false
+}

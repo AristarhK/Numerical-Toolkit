@@ -8,3 +8,10 @@ publish.workspace = true
 [dependencies]
 ntk-core.workspace = true
 serde_json.workspace = true
+ntk-storage.workspace = true
+serde.workspace = true
+anyhow.workspace = true
+sha2.workspace = true
+command-group.workspace = true
+csv = "1.3"
+ntk-runtime.workspace = true
