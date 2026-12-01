@@ -1,0 +1,35 @@
+[
+  {
+    "method": "uniform-step-0.5-kW",
+    "evaluations": 199,
+    "iterations": 0,
+    "power_kw": 47.5,
+    "residual_deg_c": -0.25,
+    "absolute_error_kw": 0.03049234040400961,
+    "elapsed_ns": 280322,
+    "stop_reason": "GridExhausted",
+    "achieved_requested_tolerance": false
+  },
+  {
+    "method": "bisection",
+    "evaluations": 35,
+    "iterations": 33,
+    "power_kw": 47.53049233870115,
+    "residual_deg_c": -1.3959322586742928e-8,
+    "absolute_error_kw": 1.7028582988132257e-9,
+    "elapsed_ns": 89825,
+    "stop_reason": "Some(BracketTolerance)",
+    "achieved_requested_tolerance": true
+  },
+  {
+    "method": "brent",
+    "evaluations": 8,
+    "iterations": 6,
+    "power_kw": 47.53049234040407,
+    "residual_deg_c": 3.979039320256561e-13,
+    "absolute_error_kw": 5.684341886080802e-14,
+    "elapsed_ns": 23816,
+    "stop_reason": "Some(ResidualTolerance)",
+    "achieved_requested_tolerance": true
+  }
+]

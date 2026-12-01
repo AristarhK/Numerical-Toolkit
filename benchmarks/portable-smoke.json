@@ -1,0 +1,57 @@
+{
+  "archive_sha256": "288333f46388e2968f5ca2500da166212993cd71511a4d650407597586582fe3",
+  "archive_bytes": 722112,
+  "binary_matches_release": true,
+  "extracted_path_contains_spaces_and_cyrillic": "/workspace/scratch/NTK переносная проверка/NTK-Portable-linux-x86_64",
+  "runtime_PATH": "/usr/bin:/bin",
+  "uid": 1000,
+  "commands": [
+    [
+      "--help"
+    ],
+    [
+      "root",
+      "--function",
+      "quadratic",
+      "--lower",
+      "0",
+      "--upper",
+      "2"
+    ],
+    [
+      "demo",
+      "--output",
+      "результаты/нагреватель"
+    ],
+    [
+      "manual",
+      "start",
+      "--state",
+      "эксперименты/Тест.json",
+      "--lower",
+      "1",
+      "--upper",
+      "100"
+    ],
+    [
+      "manual",
+      "tell",
+      "--state",
+      "эксперименты/Тест.json",
+      "--x",
+      "1",
+      "--value",
+      "31.96"
+    ],
+    [
+      "manual",
+      "ask",
+      "--state",
+      "эксперименты/Тест.json"
+    ]
+  ],
+  "status": "passed",
+  "root_network_syscalls": 0,
+  "final_archive_root_check": "passed",
+  "final_archive_extracted_path": "/workspace/scratch/NTK финальная проверка/NTK-Portable-linux-x86_64"
+}

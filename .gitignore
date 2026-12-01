@@ -1,0 +1,12 @@
+/target/
+/results/
+/experiments/
+/portable/NTK-Portable-*/
+*.tmp
+
+/portable/*.tar.gz
+
+__pycache__/
+*.pyc
+
+/portable/*.zip

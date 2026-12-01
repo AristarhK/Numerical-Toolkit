@@ -1,0 +1,997 @@
+[
+  {
+    "power_kw": 1.0,
+    "temperature_deg_c": 31.96,
+    "residual_deg_c": -468.04
+  },
+  {
+    "power_kw": 1.5,
+    "temperature_deg_c": 37.91,
+    "residual_deg_c": -462.09000000000003
+  },
+  {
+    "power_kw": 2.0,
+    "temperature_deg_c": 43.84,
+    "residual_deg_c": -456.15999999999997
+  },
+  {
+    "power_kw": 2.5,
+    "temperature_deg_c": 49.75,
+    "residual_deg_c": -450.25
+  },
+  {
+    "power_kw": 3.0,
+    "temperature_deg_c": 55.64,
+    "residual_deg_c": -444.36
+  },
+  {
+    "power_kw": 3.5,
+    "temperature_deg_c": 61.51,
+    "residual_deg_c": -438.49
+  },
+  {
+    "power_kw": 4.0,
+    "temperature_deg_c": 67.36,
+    "residual_deg_c": -432.64
+  },
+  {
+    "power_kw": 4.5,
+    "temperature_deg_c": 73.19,
+    "residual_deg_c": -426.81
+  },
+  {
+    "power_kw": 5.0,
+    "temperature_deg_c": 79.0,
+    "residual_deg_c": -421.0
+  },
+  {
+    "power_kw": 5.5,
+    "temperature_deg_c": 84.79,
+    "residual_deg_c": -415.21
+  },
+  {
+    "power_kw": 6.0,
+    "temperature_deg_c": 90.56,
+    "residual_deg_c": -409.44
+  },
+  {
+    "power_kw": 6.5,
+    "temperature_deg_c": 96.31,
+    "residual_deg_c": -403.69
+  },
+  {
+    "power_kw": 7.0,
+    "temperature_deg_c": 102.04,
+    "residual_deg_c": -397.96
+  },
+  {
+    "power_kw": 7.5,
+    "temperature_deg_c": 107.75,
+    "residual_deg_c": -392.25
+  },
+  {
+    "power_kw": 8.0,
+    "temperature_deg_c": 113.44,
+    "residual_deg_c": -386.56
+  },
+  {
+    "power_kw": 8.5,
+    "temperature_deg_c": 119.11,
+    "residual_deg_c": -380.89
+  },
+  {
+    "power_kw": 9.0,
+    "temperature_deg_c": 124.76,
+    "residual_deg_c": -375.24
+  },
+  {
+    "power_kw": 9.5,
+    "temperature_deg_c": 130.39,
+    "residual_deg_c": -369.61
+  },
+  {
+    "power_kw": 10.0,
+    "temperature_deg_c": 136.0,
+    "residual_deg_c": -364.0
+  },
+  {
+    "power_kw": 10.5,
+    "temperature_deg_c": 141.59,
+    "residual_deg_c": -358.40999999999997
+  },
+  {
+    "power_kw": 11.0,
+    "temperature_deg_c": 147.16,
+    "residual_deg_c": -352.84000000000003
+  },
+  {
+    "power_kw": 11.5,
+    "temperature_deg_c": 152.71,
+    "residual_deg_c": -347.28999999999996
+  },
+  {
+    "power_kw": 12.0,
+    "temperature_deg_c": 158.24,
+    "residual_deg_c": -341.76
+  },
+  {
+    "power_kw": 12.5,
+    "temperature_deg_c": 163.75,
+    "residual_deg_c": -336.25
+  },
+  {
+    "power_kw": 13.0,
+    "temperature_deg_c": 169.24,
+    "residual_deg_c": -330.76
+  },
+  {
+    "power_kw": 13.5,
+    "temperature_deg_c": 174.71,
+    "residual_deg_c": -325.28999999999996
+  },
+  {
+    "power_kw": 14.0,
+    "temperature_deg_c": 180.16,
+    "residual_deg_c": -319.84000000000003
+  },
+  {
+    "power_kw": 14.5,
+    "temperature_deg_c": 185.59,
+    "residual_deg_c": -314.40999999999997
+  },
+  {
+    "power_kw": 15.0,
+    "temperature_deg_c": 191.0,
+    "residual_deg_c": -309.0
+  },
+  {
+    "power_kw": 15.5,
+    "temperature_deg_c": 196.39,
+    "residual_deg_c": -303.61
+  },
+  {
+    "power_kw": 16.0,
+    "temperature_deg_c": 201.76,
+    "residual_deg_c": -298.24
+  },
+  {
+    "power_kw": 16.5,
+    "temperature_deg_c": 207.11,
+    "residual_deg_c": -292.89
+  },
+  {
+    "power_kw": 17.0,
+    "temperature_deg_c": 212.44,
+    "residual_deg_c": -287.56
+  },
+  {
+    "power_kw": 17.5,
+    "temperature_deg_c": 217.75,
+    "residual_deg_c": -282.25
+  },
+  {
+    "power_kw": 18.0,
+    "temperature_deg_c": 223.04,
+    "residual_deg_c": -276.96000000000004
+  },
+  {
+    "power_kw": 18.5,
+    "temperature_deg_c": 228.31,
+    "residual_deg_c": -271.69
+  },
+  {
+    "power_kw": 19.0,
+    "temperature_deg_c": 233.56,
+    "residual_deg_c": -266.44
+  },
+  {
+    "power_kw": 19.5,
+    "temperature_deg_c": 238.79,
+    "residual_deg_c": -261.21000000000004
+  },
+  {
+    "power_kw": 20.0,
+    "temperature_deg_c": 244.0,
+    "residual_deg_c": -256.0
+  },
+  {
+    "power_kw": 20.5,
+    "temperature_deg_c": 249.19,
+    "residual_deg_c": -250.81
+  },
+  {
+    "power_kw": 21.0,
+    "temperature_deg_c": 254.36,
+    "residual_deg_c": -245.64
+  },
+  {
+    "power_kw": 21.5,
+    "temperature_deg_c": 259.51,
+    "residual_deg_c": -240.49
+  },
+  {
+    "power_kw": 22.0,
+    "temperature_deg_c": 264.64,
+    "residual_deg_c": -235.36
+  },
+  {
+    "power_kw": 22.5,
+    "temperature_deg_c": 269.75,
+    "residual_deg_c": -230.25
+  },
+  {
+    "power_kw": 23.0,
+    "temperature_deg_c": 274.84,
+    "residual_deg_c": -225.16000000000003
+  },
+  {
+    "power_kw": 23.5,
+    "temperature_deg_c": 279.91,
+    "residual_deg_c": -220.08999999999997
+  },
+  {
+    "power_kw": 24.0,
+    "temperature_deg_c": 284.96,
+    "residual_deg_c": -215.04000000000002
+  },
+  {
+    "power_kw": 24.5,
+    "temperature_deg_c": 289.99,
+    "residual_deg_c": -210.01
+  },
+  {
+    "power_kw": 25.0,
+    "temperature_deg_c": 295.0,
+    "residual_deg_c": -205.0
+  },
+  {
+    "power_kw": 25.5,
+    "temperature_deg_c": 299.99,
+    "residual_deg_c": -200.01
+  },
+  {
+    "power_kw": 26.0,
+    "temperature_deg_c": 304.96,
+    "residual_deg_c": -195.04000000000002
+  },
+  {
+    "power_kw": 26.5,
+    "temperature_deg_c": 309.91,
+    "residual_deg_c": -190.08999999999997
+  },
+  {
+    "power_kw": 27.0,
+    "temperature_deg_c": 314.84,
+    "residual_deg_c": -185.16000000000003
+  },
+  {
+    "power_kw": 27.5,
+    "temperature_deg_c": 319.75,
+    "residual_deg_c": -180.25
+  },
+  {
+    "power_kw": 28.0,
+    "temperature_deg_c": 324.64,
+    "residual_deg_c": -175.36
+  },
+  {
+    "power_kw": 28.5,
+    "temperature_deg_c": 329.51,
+    "residual_deg_c": -170.49
+  },
+  {
+    "power_kw": 29.0,
+    "temperature_deg_c": 334.36,
+    "residual_deg_c": -165.64
+  },
+  {
+    "power_kw": 29.5,
+    "temperature_deg_c": 339.19,
+    "residual_deg_c": -160.81
+  },
+  {
+    "power_kw": 30.0,
+    "temperature_deg_c": 344.0,
+    "residual_deg_c": -156.0
+  },
+  {
+    "power_kw": 30.5,
+    "temperature_deg_c": 348.79,
+    "residual_deg_c": -151.20999999999998
+  },
+  {
+    "power_kw": 31.0,
+    "temperature_deg_c": 353.56,
+    "residual_deg_c": -146.44
+  },
+  {
+    "power_kw": 31.5,
+    "temperature_deg_c": 358.31,
+    "residual_deg_c": -141.69
+  },
+  {
+    "power_kw": 32.0,
+    "temperature_deg_c": 363.04,
+    "residual_deg_c": -136.95999999999998
+  },
+  {
+    "power_kw": 32.5,
+    "temperature_deg_c": 367.75,
+    "residual_deg_c": -132.25
+  },
+  {
+    "power_kw": 33.0,
+    "temperature_deg_c": 372.44,
+    "residual_deg_c": -127.56
+  },
+  {
+    "power_kw": 33.5,
+    "temperature_deg_c": 377.11,
+    "residual_deg_c": -122.88999999999999
+  },
+  {
+    "power_kw": 34.0,
+    "temperature_deg_c": 381.76,
+    "residual_deg_c": -118.24000000000001
+  },
+  {
+    "power_kw": 34.5,
+    "temperature_deg_c": 386.39,
+    "residual_deg_c": -113.61000000000001
+  },
+  {
+    "power_kw": 35.0,
+    "temperature_deg_c": 391.0,
+    "residual_deg_c": -109.0
+  },
+  {
+    "power_kw": 35.5,
+    "temperature_deg_c": 395.59000000000003,
+    "residual_deg_c": -104.40999999999997
+  },
+  {
+    "power_kw": 36.0,
+    "temperature_deg_c": 400.16,
+    "residual_deg_c": -99.83999999999997
+  },
+  {
+    "power_kw": 36.5,
+    "temperature_deg_c": 404.71,
+    "residual_deg_c": -95.29000000000002
+  },
+  {
+    "power_kw": 37.0,
+    "temperature_deg_c": 409.24,
+    "residual_deg_c": -90.75999999999999
+  },
+  {
+    "power_kw": 37.5,
+    "temperature_deg_c": 413.75,
+    "residual_deg_c": -86.25
+  },
+  {
+    "power_kw": 38.0,
+    "temperature_deg_c": 418.24,
+    "residual_deg_c": -81.75999999999999
+  },
+  {
+    "power_kw": 38.5,
+    "temperature_deg_c": 422.71,
+    "residual_deg_c": -77.29000000000002
+  },
+  {
+    "power_kw": 39.0,
+    "temperature_deg_c": 427.15999999999997,
+    "residual_deg_c": -72.84000000000003
+  },
+  {
+    "power_kw": 39.5,
+    "temperature_deg_c": 431.59,
+    "residual_deg_c": -68.41000000000003
+  },
+  {
+    "power_kw": 40.0,
+    "temperature_deg_c": 436.0,
+    "residual_deg_c": -64.0
+  },
+  {
+    "power_kw": 40.5,
+    "temperature_deg_c": 440.39,
+    "residual_deg_c": -59.610000000000014
+  },
+  {
+    "power_kw": 41.0,
+    "temperature_deg_c": 444.76,
+    "residual_deg_c": -55.24000000000001
+  },
+  {
+    "power_kw": 41.5,
+    "temperature_deg_c": 449.11,
+    "residual_deg_c": -50.889999999999986
+  },
+  {
+    "power_kw": 42.0,
+    "temperature_deg_c": 453.44,
+    "residual_deg_c": -46.56
+  },
+  {
+    "power_kw": 42.5,
+    "temperature_deg_c": 457.75,
+    "residual_deg_c": -42.25
+  },
+  {
+    "power_kw": 43.0,
+    "temperature_deg_c": 462.04,
+    "residual_deg_c": -37.95999999999998
+  },
+  {
+    "power_kw": 43.5,
+    "temperature_deg_c": 466.31,
+    "residual_deg_c": -33.69
+  },
+  {
+    "power_kw": 44.0,
+    "temperature_deg_c": 470.56,
+    "residual_deg_c": -29.439999999999998
+  },
+  {
+    "power_kw": 44.5,
+    "temperature_deg_c": 474.78999999999996,
+    "residual_deg_c": -25.210000000000036
+  },
+  {
+    "power_kw": 45.0,
+    "temperature_deg_c": 479.0,
+    "residual_deg_c": -21.0
+  },
+  {
+    "power_kw": 45.5,
+    "temperature_deg_c": 483.19,
+    "residual_deg_c": -16.810000000000002
+  },
+  {
+    "power_kw": 46.0,
+    "temperature_deg_c": 487.36,
+    "residual_deg_c": -12.639999999999986
+  },
+  {
+    "power_kw": 46.5,
+    "temperature_deg_c": 491.51,
+    "residual_deg_c": -8.490000000000009
+  },
+  {
+    "power_kw": 47.0,
+    "temperature_deg_c": 495.64,
+    "residual_deg_c": -4.360000000000014
+  },
+  {
+    "power_kw": 47.5,
+    "temperature_deg_c": 499.75,
+    "residual_deg_c": -0.25
+  },
+  {
+    "power_kw": 48.0,
+    "temperature_deg_c": 503.84000000000003,
+    "residual_deg_c": 3.840000000000032
+  },
+  {
+    "power_kw": 48.5,
+    "temperature_deg_c": 507.90999999999997,
+    "residual_deg_c": 7.909999999999968
+  },
+  {
+    "power_kw": 49.0,
+    "temperature_deg_c": 511.96000000000004,
+    "residual_deg_c": 11.960000000000036
+  },
+  {
+    "power_kw": 49.5,
+    "temperature_deg_c": 515.99,
+    "residual_deg_c": 15.990000000000009
+  },
+  {
+    "power_kw": 50.0,
+    "temperature_deg_c": 520.0,
+    "residual_deg_c": 20.0
+  },
+  {
+    "power_kw": 50.5,
+    "temperature_deg_c": 523.99,
+    "residual_deg_c": 23.99000000000001
+  },
+  {
+    "power_kw": 51.0,
+    "temperature_deg_c": 527.96,
+    "residual_deg_c": 27.960000000000036
+  },
+  {
+    "power_kw": 51.5,
+    "temperature_deg_c": 531.91,
+    "residual_deg_c": 31.909999999999968
+  },
+  {
+    "power_kw": 52.0,
+    "temperature_deg_c": 535.84,
+    "residual_deg_c": 35.84000000000003
+  },
+  {
+    "power_kw": 52.5,
+    "temperature_deg_c": 539.75,
+    "residual_deg_c": 39.75
+  },
+  {
+    "power_kw": 53.0,
+    "temperature_deg_c": 543.64,
+    "residual_deg_c": 43.639999999999986
+  },
+  {
+    "power_kw": 53.5,
+    "temperature_deg_c": 547.51,
+    "residual_deg_c": 47.50999999999999
+  },
+  {
+    "power_kw": 54.0,
+    "temperature_deg_c": 551.36,
+    "residual_deg_c": 51.360000000000014
+  },
+  {
+    "power_kw": 54.5,
+    "temperature_deg_c": 555.19,
+    "residual_deg_c": 55.190000000000055
+  },
+  {
+    "power_kw": 55.0,
+    "temperature_deg_c": 559.0,
+    "residual_deg_c": 59.0
+  },
+  {
+    "power_kw": 55.5,
+    "temperature_deg_c": 562.79,
+    "residual_deg_c": 62.789999999999964
+  },
+  {
+    "power_kw": 56.0,
+    "temperature_deg_c": 566.56,
+    "residual_deg_c": 66.55999999999995
+  },
+  {
+    "power_kw": 56.5,
+    "temperature_deg_c": 570.31,
+    "residual_deg_c": 70.30999999999995
+  },
+  {
+    "power_kw": 57.0,
+    "temperature_deg_c": 574.04,
+    "residual_deg_c": 74.03999999999996
+  },
+  {
+    "power_kw": 57.5,
+    "temperature_deg_c": 577.75,
+    "residual_deg_c": 77.75
+  },
+  {
+    "power_kw": 58.0,
+    "temperature_deg_c": 581.44,
+    "residual_deg_c": 81.44000000000005
+  },
+  {
+    "power_kw": 58.5,
+    "temperature_deg_c": 585.11,
+    "residual_deg_c": 85.11000000000001
+  },
+  {
+    "power_kw": 59.0,
+    "temperature_deg_c": 588.76,
+    "residual_deg_c": 88.75999999999999
+  },
+  {
+    "power_kw": 59.5,
+    "temperature_deg_c": 592.39,
+    "residual_deg_c": 92.38999999999999
+  },
+  {
+    "power_kw": 60.0,
+    "temperature_deg_c": 596.0,
+    "residual_deg_c": 96.0
+  },
+  {
+    "power_kw": 60.5,
+    "temperature_deg_c": 599.59,
+    "residual_deg_c": 99.59000000000003
+  },
+  {
+    "power_kw": 61.0,
+    "temperature_deg_c": 603.16,
+    "residual_deg_c": 103.15999999999997
+  },
+  {
+    "power_kw": 61.5,
+    "temperature_deg_c": 606.71,
+    "residual_deg_c": 106.71000000000004
+  },
+  {
+    "power_kw": 62.0,
+    "temperature_deg_c": 610.24,
+    "residual_deg_c": 110.24000000000001
+  },
+  {
+    "power_kw": 62.5,
+    "temperature_deg_c": 613.75,
+    "residual_deg_c": 113.75
+  },
+  {
+    "power_kw": 63.0,
+    "temperature_deg_c": 617.24,
+    "residual_deg_c": 117.24000000000001
+  },
+  {
+    "power_kw": 63.5,
+    "temperature_deg_c": 620.71,
+    "residual_deg_c": 120.71000000000004
+  },
+  {
+    "power_kw": 64.0,
+    "temperature_deg_c": 624.16,
+    "residual_deg_c": 124.15999999999997
+  },
+  {
+    "power_kw": 64.5,
+    "temperature_deg_c": 627.59,
+    "residual_deg_c": 127.59000000000003
+  },
+  {
+    "power_kw": 65.0,
+    "temperature_deg_c": 631.0,
+    "residual_deg_c": 131.0
+  },
+  {
+    "power_kw": 65.5,
+    "temperature_deg_c": 634.39,
+    "residual_deg_c": 134.39
+  },
+  {
+    "power_kw": 66.0,
+    "temperature_deg_c": 637.76,
+    "residual_deg_c": 137.76
+  },
+  {
+    "power_kw": 66.5,
+    "temperature_deg_c": 641.11,
+    "residual_deg_c": 141.11
+  },
+  {
+    "power_kw": 67.0,
+    "temperature_deg_c": 644.44,
+    "residual_deg_c": 144.44000000000005
+  },
+  {
+    "power_kw": 67.5,
+    "temperature_deg_c": 647.75,
+    "residual_deg_c": 147.75
+  },
+  {
+    "power_kw": 68.0,
+    "temperature_deg_c": 651.04,
+    "residual_deg_c": 151.03999999999996
+  },
+  {
+    "power_kw": 68.5,
+    "temperature_deg_c": 654.31,
+    "residual_deg_c": 154.30999999999995
+  },
+  {
+    "power_kw": 69.0,
+    "temperature_deg_c": 657.56,
+    "residual_deg_c": 157.55999999999995
+  },
+  {
+    "power_kw": 69.5,
+    "temperature_deg_c": 660.79,
+    "residual_deg_c": 160.78999999999996
+  },
+  {
+    "power_kw": 70.0,
+    "temperature_deg_c": 664.0,
+    "residual_deg_c": 164.0
+  },
+  {
+    "power_kw": 70.5,
+    "temperature_deg_c": 667.19,
+    "residual_deg_c": 167.19000000000005
+  },
+  {
+    "power_kw": 71.0,
+    "temperature_deg_c": 670.36,
+    "residual_deg_c": 170.36
+  },
+  {
+    "power_kw": 71.5,
+    "temperature_deg_c": 673.51,
+    "residual_deg_c": 173.51
+  },
+  {
+    "power_kw": 72.0,
+    "temperature_deg_c": 676.64,
+    "residual_deg_c": 176.64
+  },
+  {
+    "power_kw": 72.5,
+    "temperature_deg_c": 679.75,
+    "residual_deg_c": 179.75
+  },
+  {
+    "power_kw": 73.0,
+    "temperature_deg_c": 682.84,
+    "residual_deg_c": 182.84000000000003
+  },
+  {
+    "power_kw": 73.5,
+    "temperature_deg_c": 685.91,
+    "residual_deg_c": 185.90999999999997
+  },
+  {
+    "power_kw": 74.0,
+    "temperature_deg_c": 688.96,
+    "residual_deg_c": 188.96000000000004
+  },
+  {
+    "power_kw": 74.5,
+    "temperature_deg_c": 691.99,
+    "residual_deg_c": 191.99
+  },
+  {
+    "power_kw": 75.0,
+    "temperature_deg_c": 695.0,
+    "residual_deg_c": 195.0
+  },
+  {
+    "power_kw": 75.5,
+    "temperature_deg_c": 697.99,
+    "residual_deg_c": 197.99
+  },
+  {
+    "power_kw": 76.0,
+    "temperature_deg_c": 700.96,
+    "residual_deg_c": 200.96000000000004
+  },
+  {
+    "power_kw": 76.5,
+    "temperature_deg_c": 703.91,
+    "residual_deg_c": 203.90999999999997
+  },
+  {
+    "power_kw": 77.0,
+    "temperature_deg_c": 706.84,
+    "residual_deg_c": 206.84000000000003
+  },
+  {
+    "power_kw": 77.5,
+    "temperature_deg_c": 709.75,
+    "residual_deg_c": 209.75
+  },
+  {
+    "power_kw": 78.0,
+    "temperature_deg_c": 712.64,
+    "residual_deg_c": 212.64
+  },
+  {
+    "power_kw": 78.5,
+    "temperature_deg_c": 715.51,
+    "residual_deg_c": 215.51
+  },
+  {
+    "power_kw": 79.0,
+    "temperature_deg_c": 718.36,
+    "residual_deg_c": 218.36
+  },
+  {
+    "power_kw": 79.5,
+    "temperature_deg_c": 721.19,
+    "residual_deg_c": 221.19000000000005
+  },
+  {
+    "power_kw": 80.0,
+    "temperature_deg_c": 724.0,
+    "residual_deg_c": 224.0
+  },
+  {
+    "power_kw": 80.5,
+    "temperature_deg_c": 726.79,
+    "residual_deg_c": 226.78999999999996
+  },
+  {
+    "power_kw": 81.0,
+    "temperature_deg_c": 729.56,
+    "residual_deg_c": 229.55999999999995
+  },
+  {
+    "power_kw": 81.5,
+    "temperature_deg_c": 732.31,
+    "residual_deg_c": 232.30999999999995
+  },
+  {
+    "power_kw": 82.0,
+    "temperature_deg_c": 735.04,
+    "residual_deg_c": 235.03999999999996
+  },
+  {
+    "power_kw": 82.5,
+    "temperature_deg_c": 737.75,
+    "residual_deg_c": 237.75
+  },
+  {
+    "power_kw": 83.0,
+    "temperature_deg_c": 740.44,
+    "residual_deg_c": 240.44000000000005
+  },
+  {
+    "power_kw": 83.5,
+    "temperature_deg_c": 743.11,
+    "residual_deg_c": 243.11
+  },
+  {
+    "power_kw": 84.0,
+    "temperature_deg_c": 745.76,
+    "residual_deg_c": 245.76
+  },
+  {
+    "power_kw": 84.5,
+    "temperature_deg_c": 748.39,
+    "residual_deg_c": 248.39
+  },
+  {
+    "power_kw": 85.0,
+    "temperature_deg_c": 751.0,
+    "residual_deg_c": 251.0
+  },
+  {
+    "power_kw": 85.5,
+    "temperature_deg_c": 753.59,
+    "residual_deg_c": 253.59000000000003
+  },
+  {
+    "power_kw": 86.0,
+    "temperature_deg_c": 756.1600000000001,
+    "residual_deg_c": 256.1600000000001
+  },
+  {
+    "power_kw": 86.5,
+    "temperature_deg_c": 758.71,
+    "residual_deg_c": 258.71000000000004
+  },
+  {
+    "power_kw": 87.0,
+    "temperature_deg_c": 761.24,
+    "residual_deg_c": 261.24
+  },
+  {
+    "power_kw": 87.5,
+    "temperature_deg_c": 763.75,
+    "residual_deg_c": 263.75
+  },
+  {
+    "power_kw": 88.0,
+    "temperature_deg_c": 766.24,
+    "residual_deg_c": 266.24
+  },
+  {
+    "power_kw": 88.5,
+    "temperature_deg_c": 768.71,
+    "residual_deg_c": 268.71000000000004
+  },
+  {
+    "power_kw": 89.0,
+    "temperature_deg_c": 771.16,
+    "residual_deg_c": 271.15999999999997
+  },
+  {
+    "power_kw": 89.5,
+    "temperature_deg_c": 773.5899999999999,
+    "residual_deg_c": 273.5899999999999
+  },
+  {
+    "power_kw": 90.0,
+    "temperature_deg_c": 776.0,
+    "residual_deg_c": 276.0
+  },
+  {
+    "power_kw": 90.5,
+    "temperature_deg_c": 778.39,
+    "residual_deg_c": 278.39
+  },
+  {
+    "power_kw": 91.0,
+    "temperature_deg_c": 780.76,
+    "residual_deg_c": 280.76
+  },
+  {
+    "power_kw": 91.5,
+    "temperature_deg_c": 783.11,
+    "residual_deg_c": 283.11
+  },
+  {
+    "power_kw": 92.0,
+    "temperature_deg_c": 785.44,
+    "residual_deg_c": 285.44000000000005
+  },
+  {
+    "power_kw": 92.5,
+    "temperature_deg_c": 787.75,
+    "residual_deg_c": 287.75
+  },
+  {
+    "power_kw": 93.0,
+    "temperature_deg_c": 790.04,
+    "residual_deg_c": 290.03999999999996
+  },
+  {
+    "power_kw": 93.5,
+    "temperature_deg_c": 792.31,
+    "residual_deg_c": 292.30999999999995
+  },
+  {
+    "power_kw": 94.0,
+    "temperature_deg_c": 794.56,
+    "residual_deg_c": 294.55999999999995
+  },
+  {
+    "power_kw": 94.5,
+    "temperature_deg_c": 796.79,
+    "residual_deg_c": 296.78999999999996
+  },
+  {
+    "power_kw": 95.0,
+    "temperature_deg_c": 799.0,
+    "residual_deg_c": 299.0
+  },
+  {
+    "power_kw": 95.5,
+    "temperature_deg_c": 801.19,
+    "residual_deg_c": 301.19000000000005
+  },
+  {
+    "power_kw": 96.0,
+    "temperature_deg_c": 803.36,
+    "residual_deg_c": 303.36
+  },
+  {
+    "power_kw": 96.5,
+    "temperature_deg_c": 805.51,
+    "residual_deg_c": 305.51
+  },
+  {
+    "power_kw": 97.0,
+    "temperature_deg_c": 807.64,
+    "residual_deg_c": 307.64
+  },
+  {
+    "power_kw": 97.5,
+    "temperature_deg_c": 809.75,
+    "residual_deg_c": 309.75
+  },
+  {
+    "power_kw": 98.0,
+    "temperature_deg_c": 811.84,
+    "residual_deg_c": 311.84000000000003
+  },
+  {
+    "power_kw": 98.5,
+    "temperature_deg_c": 813.9100000000001,
+    "residual_deg_c": 313.9100000000001
+  },
+  {
+    "power_kw": 99.0,
+    "temperature_deg_c": 815.96,
+    "residual_deg_c": 315.96000000000004
+  },
+  {
+    "power_kw": 99.5,
+    "temperature_deg_c": 817.99,
+    "residual_deg_c": 317.99
+  },
+  {
+    "power_kw": 100.0,
+    "temperature_deg_c": 820.0,
+    "residual_deg_c": 320.0
+  }
+]

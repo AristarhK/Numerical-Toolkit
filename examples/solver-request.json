@@ -1,0 +1,9 @@
+{
+  "parameters": {"P": {"value": 47.5, "unit": "kW"}},
+  "model_id": "analytic-heater-v1",
+  "model_hash": "T=20+12*P-0.04*P^2;P:kW;T:degC;v1",
+  "requested_accuracy": null,
+  "study": {},
+  "time_limit_ms": null,
+  "requested_outputs": ["T"]
+}

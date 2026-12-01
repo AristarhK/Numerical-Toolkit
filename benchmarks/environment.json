@@ -1,0 +1,44 @@
+{
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "machine": "x86_64",
+  "profile": "release opt-level=s lto=thin codegen-units=1 strip=true panic=abort",
+  "commands": [
+    {
+      "name": "heater-demo",
+      "argv": [
+        "./target/release/ntk-cli",
+        "demo",
+        "--output",
+        "benchmarks/heater-demo"
+      ],
+      "exit_code": 0,
+      "process_wall_ns": 11391427
+    },
+    {
+      "name": "root-benchmarks",
+      "argv": [
+        "./target/release/ntk-cli",
+        "benchmark",
+        "--output",
+        "benchmarks/latest",
+        "--repeats",
+        "10000"
+      ],
+      "exit_code": 0,
+      "process_wall_ns": 37061111
+    }
+  ],
+  "combined_peak_child_rss_kib": 9600,
+  "memory_note": "getrusage child RSS may include launcher/fork overhead; prefer separate memory.json for the actual running executable VmHWM measurement.",
+  "binary_bytes": 1510184,
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "required_glibc_symbol_max": "GLIBC_2.34",
+  "dynamic_libraries": [
+    "libgcc_s.so.1",
+    "libm.so.6",
+    "libc.so.6",
+    "ld-linux-x86-64.so.2"
+  ]
+}

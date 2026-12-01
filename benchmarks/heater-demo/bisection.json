@@ -1,0 +1,397 @@
+{
+  "method": "bisection",
+  "root": 47.53049233870115,
+  "residual": -1.3959322586742928e-8,
+  "iterations": 33,
+  "evaluations": 35,
+  "stop_reason": "bracket_tolerance",
+  "bracket": [
+    47.53049233870115,
+    47.53049235022627
+  ],
+  "error_bound": 1.1525116860866548e-8,
+  "history": [
+    {
+      "evaluation": 1,
+      "iteration": 0,
+      "x": 1.0,
+      "value": -468.04,
+      "bracket": null,
+      "step": "endpoint"
+    },
+    {
+      "evaluation": 2,
+      "iteration": 0,
+      "x": 100.0,
+      "value": 320.0,
+      "bracket": [
+        1.0,
+        100.0
+      ],
+      "step": "endpoint"
+    },
+    {
+      "evaluation": 3,
+      "iteration": 1,
+      "x": 50.5,
+      "value": 23.99000000000001,
+      "bracket": [
+        1.0,
+        50.5
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 4,
+      "iteration": 2,
+      "x": 25.75,
+      "value": -197.52249999999998,
+      "bracket": [
+        25.75,
+        50.5
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 5,
+      "iteration": 3,
+      "x": 38.125,
+      "value": -80.640625,
+      "bracket": [
+        38.125,
+        50.5
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 6,
+      "iteration": 4,
+      "x": 44.3125,
+      "value": -26.793906249999964,
+      "bracket": [
+        44.3125,
+        50.5
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 7,
+      "iteration": 5,
+      "x": 47.40625,
+      "value": -1.0191015624999977,
+      "bracket": [
+        47.40625,
+        50.5
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 8,
+      "iteration": 6,
+      "x": 48.953125,
+      "value": 11.581162109374986,
+      "bracket": [
+        47.40625,
+        48.953125
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 9,
+      "iteration": 7,
+      "x": 48.1796875,
+      "value": 5.304958496093718,
+      "bracket": [
+        47.40625,
+        48.1796875
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 10,
+      "iteration": 8,
+      "x": 47.79296875,
+      "value": 2.1489105224609375,
+      "bracket": [
+        47.40625,
+        47.79296875
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 11,
+      "iteration": 9,
+      "x": 47.599609375,
+      "value": 0.5663999938964821,
+      "bracket": [
+        47.40625,
+        47.599609375
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 12,
+      "iteration": 10,
+      "x": 47.5029296875,
+      "value": -0.22597690582279029,
+      "bracket": [
+        47.5029296875,
+        47.599609375
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 13,
+      "iteration": 11,
+      "x": 47.55126953125,
+      "value": 0.1703050136566162,
+      "bracket": [
+        47.5029296875,
+        47.55126953125
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 14,
+      "iteration": 12,
+      "x": 47.527099609375,
+      "value": -0.027812578678151567,
+      "bracket": [
+        47.527099609375,
+        47.55126953125
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 15,
+      "iteration": 13,
+      "x": 47.5391845703125,
+      "value": 0.07125205934050882,
+      "bracket": [
+        47.527099609375,
+        47.5391845703125
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 16,
+      "iteration": 14,
+      "x": 47.53314208984375,
+      "value": 0.021721200793990647,
+      "bracket": [
+        47.527099609375,
+        47.53314208984375
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 17,
+      "iteration": 15,
+      "x": 47.530120849609375,
+      "value": -0.0030453238263703497,
+      "bracket": [
+        47.530120849609375,
+        47.53314208984375
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 18,
+      "iteration": 16,
+      "x": 47.53163146972656,
+      "value": 0.00933802976271636,
+      "bracket": [
+        47.530120849609375,
+        47.53163146972656
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 19,
+      "iteration": 17,
+      "x": 47.53087615966797,
+      "value": 0.0031463757878782417,
+      "bracket": [
+        47.530120849609375,
+        47.53087615966797
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 20,
+      "iteration": 18,
+      "x": 47.53049850463867,
+      "value": 0.000050531685701571405,
+      "bracket": [
+        47.530120849609375,
+        47.53049850463867
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 21,
+      "iteration": 19,
+      "x": 47.53030967712402,
+      "value": -0.0014973946441045882,
+      "bracket": [
+        47.53030967712402,
+        47.53049850463867
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 22,
+      "iteration": 20,
+      "x": 47.53040409088135,
+      "value": -0.0007234311226511636,
+      "bracket": [
+        47.53040409088135,
+        47.53049850463867
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 23,
+      "iteration": 21,
+      "x": 47.53045129776001,
+      "value": -0.0003364496293443153,
+      "bracket": [
+        47.53045129776001,
+        47.53049850463867
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 24,
+      "iteration": 22,
+      "x": 47.53047490119934,
+      "value": -0.00014295894953875177,
+      "bracket": [
+        47.53047490119934,
+        47.53049850463867
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 25,
+      "iteration": 23,
+      "x": 47.530486702919006,
+      "value": -0.00004621362631951342,
+      "bracket": [
+        47.530486702919006,
+        47.53049850463867
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 26,
+      "iteration": 24,
+      "x": 47.53049260377884,
+      "value": 2.1590310552710434e-6,
+      "bracket": [
+        47.530486702919006,
+        47.53049260377884
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 27,
+      "iteration": 25,
+      "x": 47.53048965334892,
+      "value": -0.000022027297291060677,
+      "bracket": [
+        47.53048965334892,
+        47.53049260377884
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 28,
+      "iteration": 26,
+      "x": 47.53049112856388,
+      "value": -9.934133004207979e-6,
+      "bracket": [
+        47.53049112856388,
+        47.53049260377884
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 29,
+      "iteration": 27,
+      "x": 47.53049186617136,
+      "value": -3.887550974468468e-6,
+      "bracket": [
+        47.53049186617136,
+        47.53049260377884
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 30,
+      "iteration": 28,
+      "x": 47.5304922349751,
+      "value": -8.642599595987122e-7,
+      "bracket": [
+        47.5304922349751,
+        47.53049260377884
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 31,
+      "iteration": 29,
+      "x": 47.53049241937697,
+      "value": 6.473856046795845e-7,
+      "bracket": [
+        47.5304922349751,
+        47.53049241937697
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 32,
+      "iteration": 30,
+      "x": 47.530492327176034,
+      "value": -1.0843717745956383e-7,
+      "bracket": [
+        47.530492327176034,
+        47.53049241937697
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 33,
+      "iteration": 31,
+      "x": 47.5304923732765,
+      "value": 2.694741851883009e-7,
+      "bracket": [
+        47.530492327176034,
+        47.5304923732765
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 34,
+      "iteration": 32,
+      "x": 47.53049235022627,
+      "value": 8.051847544265911e-8,
+      "bracket": [
+        47.530492327176034,
+        47.53049235022627
+      ],
+      "step": "bisection"
+    },
+    {
+      "evaluation": 35,
+      "iteration": 33,
+      "x": 47.53049233870115,
+      "value": -1.3959322586742928e-8,
+      "bracket": [
+        47.53049233870115,
+        47.53049235022627
+      ],
+      "step": "bisection"
+    }
+  ]
+}

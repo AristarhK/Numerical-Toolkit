@@ -1,0 +1,100 @@
+{
+  "method": "brent_dekker",
+  "root": 47.53049234040407,
+  "residual": 3.979039320256561e-13,
+  "iterations": 6,
+  "evaluations": 8,
+  "stop_reason": "residual_tolerance",
+  "bracket": [
+    47.530492331744426,
+    47.53049234040407
+  ],
+  "error_bound": 8.659640116093216e-9,
+  "history": [
+    {
+      "evaluation": 1,
+      "iteration": 0,
+      "x": 1.0,
+      "value": -468.04,
+      "bracket": null,
+      "step": "endpoint"
+    },
+    {
+      "evaluation": 2,
+      "iteration": 0,
+      "x": 100.0,
+      "value": 320.0,
+      "bracket": [
+        1.0,
+        100.0
+      ],
+      "step": "endpoint"
+    },
+    {
+      "evaluation": 3,
+      "iteration": 1,
+      "x": 59.79899497487438,
+      "value": 94.5511476982906,
+      "bracket": [
+        1.0,
+        59.79899497487438
+      ],
+      "step": "secant"
+    },
+    {
+      "evaluation": 4,
+      "iteration": 2,
+      "x": 45.77260972755381,
+      "value": -14.533955320192433,
+      "bracket": [
+        45.77260972755381,
+        59.79899497487438
+      ],
+      "step": "inverse_quadratic"
+    },
+    {
+      "evaluation": 5,
+      "iteration": 3,
+      "x": 47.641415374222376,
+      "value": 0.9088061363007682,
+      "bracket": [
+        45.77260972755381,
+        47.641415374222376
+      ],
+      "step": "secant"
+    },
+    {
+      "evaluation": 6,
+      "iteration": 4,
+      "x": 47.53143620734664,
+      "value": 0.007737370837105573,
+      "bracket": [
+        45.77260972755381,
+        47.53143620734664
+      ],
+      "step": "secant"
+    },
+    {
+      "evaluation": 7,
+      "iteration": 5,
+      "x": 47.530492331744426,
+      "value": -7.098753940226743e-8,
+      "bracket": [
+        47.530492331744426,
+        47.53143620734664
+      ],
+      "step": "inverse_quadratic"
+    },
+    {
+      "evaluation": 8,
+      "iteration": 6,
+      "x": 47.53049234040407,
+      "value": 3.979039320256561e-13,
+      "bracket": [
+        47.530492331744426,
+        47.53049234040407
+      ],
+      "step": "secant"
+    }
+  ]
+}

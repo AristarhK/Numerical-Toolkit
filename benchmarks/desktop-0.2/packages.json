@@ -1,0 +1,24 @@
+{
+  "version": "0.2.0",
+  "toolchain": "rustc 1.100.1",
+  "platforms": {
+    "linux-x86_64": {
+      "archive": "ntk-0.2.0-linux-x86_64.tar.gz",
+      "archive_bytes": 3976653,
+      "payload_bytes": 8757647,
+      "gui_bytes": 7195912,
+      "cli_bytes": 1514288,
+      "sha256": "d1490bcecdde37d3a4c2df6aa17c76d6ae94b11a23737dbe02457cf14362ccad",
+      "archive_matches_unpacked": true
+    },
+    "windows-x64": {
+      "archive": "ntk-0.2.0-windows-x64.zip",
+      "archive_bytes": 3264104,
+      "payload_bytes": 6502743,
+      "gui_bytes": 5125120,
+      "cli_bytes": 1330176,
+      "sha256": "10cedcf32e74409a6be7bb43c2740db249ba608612234c3afd8700f43e5232cf",
+      "archive_matches_unpacked": true
+    }
+  }
+}

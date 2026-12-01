@@ -1,0 +1,371 @@
+{
+  "schema_version": 1,
+  "config": {
+    "model_id": "analytic-heater-v1",
+    "model_hash": "T=20+12*P-0.04*P^2;P:kW;T:degC;v1",
+    "parameter_name": "P",
+    "parameter_unit": "kW",
+    "output_name": "T",
+    "output_unit": "degC",
+    "target": 500.0
+  },
+  "session": {
+    "method": "brent_dekker",
+    "options": {
+      "x_abs_tol": 1e-8,
+      "x_rel_tol": 1e-10,
+      "f_abs_tol": 1e-8,
+      "max_iterations": 100,
+      "max_evaluations": 200
+    },
+    "initial": [
+      1.0,
+      100.0
+    ],
+    "lower_value": -468.04,
+    "bracket": {
+      "a": 47.530492331744426,
+      "b": 47.53049234040407,
+      "fa": -7.098753940226743e-8,
+      "fb": 3.979039320256561e-13,
+      "c": 47.530492331744426,
+      "fc": -7.098753940226743e-8,
+      "d": 47.53143620734664,
+      "bisected": false
+    },
+    "pending": null,
+    "iterations": 6,
+    "evaluations": 8,
+    "stop_reason": "residual_tolerance",
+    "history": [
+      {
+        "evaluation": 1,
+        "iteration": 0,
+        "x": 1.0,
+        "value": -468.04,
+        "bracket": null,
+        "step": "endpoint"
+      },
+      {
+        "evaluation": 2,
+        "iteration": 0,
+        "x": 100.0,
+        "value": 320.0,
+        "bracket": [
+          1.0,
+          100.0
+        ],
+        "step": "endpoint"
+      },
+      {
+        "evaluation": 3,
+        "iteration": 1,
+        "x": 59.79899497487438,
+        "value": 94.5511476982906,
+        "bracket": [
+          1.0,
+          59.79899497487438
+        ],
+        "step": "secant"
+      },
+      {
+        "evaluation": 4,
+        "iteration": 2,
+        "x": 45.77260972755381,
+        "value": -14.533955320192433,
+        "bracket": [
+          45.77260972755381,
+          59.79899497487438
+        ],
+        "step": "inverse_quadratic"
+      },
+      {
+        "evaluation": 5,
+        "iteration": 3,
+        "x": 47.641415374222376,
+        "value": 0.9088061363007682,
+        "bracket": [
+          45.77260972755381,
+          47.641415374222376
+        ],
+        "step": "secant"
+      },
+      {
+        "evaluation": 6,
+        "iteration": 4,
+        "x": 47.53143620734664,
+        "value": 0.007737370837105573,
+        "bracket": [
+          45.77260972755381,
+          47.53143620734664
+        ],
+        "step": "secant"
+      },
+      {
+        "evaluation": 7,
+        "iteration": 5,
+        "x": 47.530492331744426,
+        "value": -7.098753940226743e-8,
+        "bracket": [
+          47.530492331744426,
+          47.53143620734664
+        ],
+        "step": "inverse_quadratic"
+      },
+      {
+        "evaluation": 8,
+        "iteration": 6,
+        "x": 47.53049234040407,
+        "value": 3.979039320256561e-13,
+        "bracket": [
+          47.530492331744426,
+          47.53049234040407
+        ],
+        "step": "secant"
+      }
+    ]
+  },
+  "results": [
+    {
+      "inputs": {
+        "P": {
+          "value": 1.0,
+          "unit": "kW"
+        }
+      },
+      "outputs": {
+        "T": {
+          "value": 31.96,
+          "unit": "degC"
+        }
+      },
+      "status": "succeeded",
+      "elapsed_ms": 0,
+      "convergence": {
+        "converged": true,
+        "residual": null,
+        "iterations": null
+      },
+      "diagnostics": [
+        "SYNTHETIC analytical demonstration; no external engineering solver was run"
+      ],
+      "metadata": {
+        "adapter": "ntk-analytic-heater",
+        "adapter_version": "0.1.0",
+        "model_hash": "T=20+12*P-0.04*P^2;P:kW;T:degC;v1",
+        "synthetic": "true"
+      }
+    },
+    {
+      "inputs": {
+        "P": {
+          "value": 100.0,
+          "unit": "kW"
+        }
+      },
+      "outputs": {
+        "T": {
+          "value": 820.0,
+          "unit": "degC"
+        }
+      },
+      "status": "succeeded",
+      "elapsed_ms": 0,
+      "convergence": {
+        "converged": true,
+        "residual": null,
+        "iterations": null
+      },
+      "diagnostics": [
+        "SYNTHETIC analytical demonstration; no external engineering solver was run"
+      ],
+      "metadata": {
+        "adapter": "ntk-analytic-heater",
+        "adapter_version": "0.1.0",
+        "model_hash": "T=20+12*P-0.04*P^2;P:kW;T:degC;v1",
+        "synthetic": "true"
+      }
+    },
+    {
+      "inputs": {
+        "P": {
+          "value": 59.79899497487438,
+          "unit": "kW"
+        }
+      },
+      "outputs": {
+        "T": {
+          "value": 594.5511476982906,
+          "unit": "degC"
+        }
+      },
+      "status": "succeeded",
+      "elapsed_ms": 0,
+      "convergence": {
+        "converged": true,
+        "residual": null,
+        "iterations": null
+      },
+      "diagnostics": [
+        "SYNTHETIC analytical demonstration; no external engineering solver was run"
+      ],
+      "metadata": {
+        "adapter": "ntk-analytic-heater",
+        "adapter_version": "0.1.0",
+        "model_hash": "T=20+12*P-0.04*P^2;P:kW;T:degC;v1",
+        "synthetic": "true"
+      }
+    },
+    {
+      "inputs": {
+        "P": {
+          "value": 45.77260972755381,
+          "unit": "kW"
+        }
+      },
+      "outputs": {
+        "T": {
+          "value": 485.46604467980757,
+          "unit": "degC"
+        }
+      },
+      "status": "succeeded",
+      "elapsed_ms": 0,
+      "convergence": {
+        "converged": true,
+        "residual": null,
+        "iterations": null
+      },
+      "diagnostics": [
+        "SYNTHETIC analytical demonstration; no external engineering solver was run"
+      ],
+      "metadata": {
+        "adapter": "ntk-analytic-heater",
+        "adapter_version": "0.1.0",
+        "model_hash": "T=20+12*P-0.04*P^2;P:kW;T:degC;v1",
+        "synthetic": "true"
+      }
+    },
+    {
+      "inputs": {
+        "P": {
+          "value": 47.641415374222376,
+          "unit": "kW"
+        }
+      },
+      "outputs": {
+        "T": {
+          "value": 500.90880613630077,
+          "unit": "degC"
+        }
+      },
+      "status": "succeeded",
+      "elapsed_ms": 0,
+      "convergence": {
+        "converged": true,
+        "residual": null,
+        "iterations": null
+      },
+      "diagnostics": [
+        "SYNTHETIC analytical demonstration; no external engineering solver was run"
+      ],
+      "metadata": {
+        "adapter": "ntk-analytic-heater",
+        "adapter_version": "0.1.0",
+        "model_hash": "T=20+12*P-0.04*P^2;P:kW;T:degC;v1",
+        "synthetic": "true"
+      }
+    },
+    {
+      "inputs": {
+        "P": {
+          "value": 47.53143620734664,
+          "unit": "kW"
+        }
+      },
+      "outputs": {
+        "T": {
+          "value": 500.0077373708371,
+          "unit": "degC"
+        }
+      },
+      "status": "succeeded",
+      "elapsed_ms": 0,
+      "convergence": {
+        "converged": true,
+        "residual": null,
+        "iterations": null
+      },
+      "diagnostics": [
+        "SYNTHETIC analytical demonstration; no external engineering solver was run"
+      ],
+      "metadata": {
+        "adapter": "ntk-analytic-heater",
+        "adapter_version": "0.1.0",
+        "model_hash": "T=20+12*P-0.04*P^2;P:kW;T:degC;v1",
+        "synthetic": "true"
+      }
+    },
+    {
+      "inputs": {
+        "P": {
+          "value": 47.530492331744426,
+          "unit": "kW"
+        }
+      },
+      "outputs": {
+        "T": {
+          "value": 499.99999992901246,
+          "unit": "degC"
+        }
+      },
+      "status": "succeeded",
+      "elapsed_ms": 0,
+      "convergence": {
+        "converged": true,
+        "residual": null,
+        "iterations": null
+      },
+      "diagnostics": [
+        "SYNTHETIC analytical demonstration; no external engineering solver was run"
+      ],
+      "metadata": {
+        "adapter": "ntk-analytic-heater",
+        "adapter_version": "0.1.0",
+        "model_hash": "T=20+12*P-0.04*P^2;P:kW;T:degC;v1",
+        "synthetic": "true"
+      }
+    },
+    {
+      "inputs": {
+        "P": {
+          "value": 47.53049234040407,
+          "unit": "kW"
+        }
+      },
+      "outputs": {
+        "T": {
+          "value": 500.0000000000004,
+          "unit": "degC"
+        }
+      },
+      "status": "succeeded",
+      "elapsed_ms": 0,
+      "convergence": {
+        "converged": true,
+        "residual": null,
+        "iterations": null
+      },
+      "diagnostics": [
+        "SYNTHETIC analytical demonstration; no external engineering solver was run"
+      ],
+      "metadata": {
+        "adapter": "ntk-analytic-heater",
+        "adapter_version": "0.1.0",
+        "model_hash": "T=20+12*P-0.04*P^2;P:kW;T:degC;v1",
+        "synthetic": "true"
+      }
+    }
+  ],
+  "failed_attempts": []
+}

@@ -1,0 +1,80 @@
+[
+  {
+    "function": "quadratic",
+    "method": "bisection",
+    "repeats": 10000,
+    "evaluations_per_run": 30,
+    "elapsed_total_ns": 6833526,
+    "elapsed_mean_ns": 683.3526,
+    "root": 1.4142135605216026,
+    "absolute_error": 1.8514925148593875e-9,
+    "relative_error": 1.3092029125732074e-9,
+    "absolute_residual": 5.236811428943611e-9,
+    "stop_reason": "Some(ResidualTolerance)"
+  },
+  {
+    "function": "quadratic",
+    "method": "brent",
+    "repeats": 10000,
+    "evaluations_per_run": 8,
+    "elapsed_total_ns": 3142370,
+    "elapsed_mean_ns": 314.237,
+    "root": 1.4142135623731364,
+    "absolute_error": 4.1300296516055823e-14,
+    "relative_error": 2.920371973151821e-14,
+    "absolute_residual": 1.1723955140041653e-13,
+    "stop_reason": "Some(ResidualTolerance)"
+  },
+  {
+    "function": "cos-minus-x",
+    "method": "bisection",
+    "repeats": 10000,
+    "evaluations_per_run": 26,
+    "elapsed_total_ns": 7672810,
+    "elapsed_mean_ns": 767.281,
+    "root": 0.7390851378440857,
+    "absolute_error": 4.628925021066266e-9,
+    "relative_error": 6.263047128183411e-9,
+    "absolute_residual": 7.747024688420368e-9,
+    "stop_reason": "Some(ResidualTolerance)"
+  },
+  {
+    "function": "cos-minus-x",
+    "method": "brent",
+    "repeats": 10000,
+    "evaluations_per_run": 6,
+    "elapsed_total_ns": 2933305,
+    "elapsed_mean_ns": 293.3305,
+    "root": 0.7390851295647751,
+    "absolute_error": 3.650385549391899e-9,
+    "relative_error": 4.939059636488734e-9,
+    "absolute_residual": 6.109329153680676e-9,
+    "stop_reason": "Some(ResidualTolerance)"
+  },
+  {
+    "function": "heater",
+    "method": "bisection",
+    "repeats": 10000,
+    "evaluations_per_run": 35,
+    "elapsed_total_ns": 9030773,
+    "elapsed_mean_ns": 903.0773,
+    "root": 47.53049233870115,
+    "absolute_error": 1.7028582988132257e-9,
+    "relative_error": 3.5826649692952695e-11,
+    "absolute_residual": 1.3959322586742928e-8,
+    "stop_reason": "Some(BracketTolerance)"
+  },
+  {
+    "function": "heater",
+    "method": "brent",
+    "repeats": 10000,
+    "evaluations_per_run": 8,
+    "elapsed_total_ns": 3359437,
+    "elapsed_mean_ns": 335.9437,
+    "root": 47.53049234040407,
+    "absolute_error": 5.684341886080802e-14,
+    "relative_error": 1.1959358311230329e-15,
+    "absolute_residual": 3.979039320256561e-13,
+    "stop_reason": "Some(ResidualTolerance)"
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "binary_sha256": "fc2f9e7a86f3f8627378f5455d25637fc0be50eb625432560ffcda26b6c77119",
+  "command": [
+    "target/release/ntk-cli",
+    "benchmark",
+    "--output",
+    "<temporary directory>",
+    "--repeats",
+    "1000000"
+  ],
+  "observed_peak_rss_kib": 2196,
+  "samples": 639,
+  "sampling_interval_ms": 5,
+  "process_wall_ns": 3352040140,
+  "method": "Linux /proc/PID/status VmHWM after verifying /proc/PID/exe; maximum observed high-water mark",
+  "limitations": "Sampling may miss the last 5 ms; includes the CLI, allocator, loaded libraries and histories; not algorithm-only heap allocation. Timing of this instrumented run is not used as a performance benchmark."
+}

@@ -1,0 +1,19 @@
+[package]
+name = "ntk-gui"
+version.workspace = true
+rust-version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "ntk"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+eframe.workspace = true
+ntk-adapters.workspace = true
+ntk-runtime.workspace = true
+ntk-roots.workspace = true
+ntk-storage.workspace = true

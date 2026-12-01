@@ -1,0 +1,13 @@
+[package]
+name = "ntk-roots"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Bracketed root methods with resumable ask/tell state"
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

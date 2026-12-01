@@ -1,0 +1,4 @@
+# Avoid requiring a separate Visual C++ runtime installation for the portable Windows CLI.
+# A native Windows validation run is still required before shipping that platform.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
