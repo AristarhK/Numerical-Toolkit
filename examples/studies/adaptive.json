@@ -1,0 +1,12 @@
+{
+  "kind": "adaptive",
+  "bounds": [
+    1,
+    100
+  ],
+  "initial_points": 3,
+  "quantity": "T",
+  "abs_tol": 0.5,
+  "rel_tol": 0.0,
+  "max_evaluations": 150
+}

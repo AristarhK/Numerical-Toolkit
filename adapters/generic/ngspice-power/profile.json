@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "driver": {
+    "kind": "generic"
+  },
+  "model_id": "load-power",
+  "solver_revision": "ngspice 44.2, resistive source driving a load",
+  "executable": "/usr/bin/ngspice",
+  "model": "source.inc",
+  "inputs": {
+    "R": "Ohm"
+  },
+  "outputs": {
+    "W": "W"
+  },
+  "args": [
+    "-n",
+    "-b",
+    "{{input}}"
+  ],
+  "input_template": "DC load power\n.include {{model}}\nRload load 0 {{param:R}}\n.control\nset numdgt=16\nop\nif length(v(load)) = 1\nlet power = v(load)^2/{{param:R}}\nset wr_vecnames\nset wr_singlescale\nlet status = 1\nlet converged = 1\nwrdata {{output}} status converged power\nend\nquit\n.endc\n.end\n",
+  "output_file": "power.txt",
+  "output_format": {
+    "kind": "numeric_table",
+    "status_column": "status",
+    "convergence_column": "converged",
+    "columns": {
+      "W": "power"
+    }
+  },
+  "cache": false,
+  "timeout_ms": 60000
+}

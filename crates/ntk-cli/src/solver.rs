@@ -183,26 +183,66 @@ fn queue(mut solver: BatchSolver, jobs: &Path, path: &Path, cancel: &AtomicBool)
     print_json(&serde_json::json!({"completed":state.completed.len(),"checkpoint":path}))
 }
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SampleModel {
-    offset: f64,
-    linear: f64,
-    quadratic: f64,
+#[serde(untagged, deny_unknown_fields)]
+enum SampleModel {
+    Heater {
+        offset: f64,
+        linear: f64,
+        quadratic: f64,
+    },
+    TwoLoads {
+        voltage: f64,
+        source_ohms: [f64; 2],
+    },
 }
 fn sample(model: &Path, request: &Path, output: &Path) -> Result<()> {
     let model: SampleModel = serde_json::from_slice(&fs::read(model)?)?;
     let r: EvaluationRequest = serde_json::from_slice(&fs::read(request)?)?;
     r.validate()?;
-    let p = r.parameters.get("P").context("sample needs P")?;
-    ensure!(
-        r.parameters.len() == 1
-            && p.unit == "kW"
-            && (1.0..=100.0).contains(&p.value)
-            && r.requested_outputs == ["T"],
-        "sample expects P in [1,100] kW and output T"
-    );
-    let t = model.offset + model.linear * p.value + model.quadratic * p.value * p.value;
-    ensure!(t.is_finite(), "nonfinite sample temperature");
+    let (name, value, unit, diagnostic) = match model {
+        SampleModel::Heater {
+            offset,
+            linear,
+            quadratic,
+        } => {
+            let p = r.parameters.get("P").context("sample needs P")?;
+            ensure!(
+                r.parameters.len() == 1
+                    && p.unit == "kW"
+                    && (1.0..=100.0).contains(&p.value)
+                    && r.requested_outputs == ["T"],
+                "sample expects P in [1,100] kW and output T"
+            );
+            (
+                "T",
+                offset + linear * p.value + quadratic * p.value * p.value,
+                "degC",
+                "Synthetic external heater process",
+            )
+        }
+        SampleModel::TwoLoads {
+            voltage,
+            source_ohms,
+        } => {
+            ensure!(
+                r.parameters.len() == 2
+                    && r.requested_outputs == ["W"]
+                    && source_ohms.iter().all(|r| r.is_finite() && *r > 0.0),
+                "invalid two-load model or outputs"
+            );
+            let mut power = 0.0;
+            for (name, series) in ["R1", "R2"].iter().zip(source_ohms) {
+                let load = r.parameters.get(*name).context("expected R1 and R2")?;
+                ensure!(
+                    load.unit == "Ohm" && load.value > 0.0,
+                    "loads must be positive in Ohm"
+                );
+                power += (voltage / (series + load.value)).powi(2) * load.value;
+            }
+            ("W", power, "W", "Analytical two-load reference")
+        }
+    };
+    ensure!(value.is_finite(), "nonfinite sample output");
     let wire = WireResult {
         status: EvaluationStatus::Succeeded,
         convergence: ConvergenceInfo {
@@ -210,11 +250,11 @@ fn sample(model: &Path, request: &Path, output: &Path) -> Result<()> {
             residual: None,
             iterations: None,
         },
-        outputs: BTreeMap::from([("T".into(), Quantity::new(t, "degC"))]),
-        diagnostics: vec!["Synthetic external heater process".into()],
+        outputs: BTreeMap::from([(name.into(), Quantity::new(value, unit))]),
+        diagnostics: vec![diagnostic.into()],
     };
     atomic_write(output, &serde_json::to_vec_pretty(&wire)?)?;
-    println!("Synthetic heater evaluated at {} kW", p.value);
+    println!("{diagnostic}: {name} = {value} {unit}");
     Ok(())
 }
 /// Keep the OS lock until the caller has saved its last checkpoint. The sidecar

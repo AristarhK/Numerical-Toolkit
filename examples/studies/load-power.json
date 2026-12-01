@@ -1,0 +1,16 @@
+{
+  "kind": "optimize",
+  "method": "brent",
+  "bounds": {
+    "R": [
+      100,
+      5000
+    ]
+  },
+  "quantity": "W",
+  "options": {
+    "goal": "maximize",
+    "x_abs_tol": 0.001,
+    "max_evaluations": 100
+  }
+}

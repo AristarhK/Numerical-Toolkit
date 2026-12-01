@@ -2,6 +2,7 @@
 
 mod reports;
 mod solver;
+mod study;
 
 use anyhow::{bail, Context, Result};
 use clap::{Args, Parser, Subcommand, ValueEnum};
@@ -23,6 +24,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Optimize, sample, interpolate or estimate grid convergence from a JSON study.
+    Study(study::Args),
     /// Configure and run external batch solvers.
     Solver {
         #[command(subcommand)]
@@ -305,6 +308,7 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     tracing::debug!("running NTK command");
     match cli.command {
+        Command::Study(args) => study::run(args)?,
         Command::Solver { command } => solver::dispatch(*command)?,
         Command::Root(args) => {
             let report = solve_test(

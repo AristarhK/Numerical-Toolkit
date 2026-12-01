@@ -1,0 +1,24 @@
+{
+  "kind": "optimize",
+  "method": "nelder_mead",
+  "quantity": "W",
+  "bounds": {
+    "R1": [
+      200,
+      3000
+    ],
+    "R2": [
+      200,
+      4000
+    ]
+  },
+  "options": {
+    "goal": "maximize",
+    "x_abs_tol": 0.002,
+    "max_evaluations": 220
+  },
+  "start": {
+    "R1": 500,
+    "R2": 800
+  }
+}

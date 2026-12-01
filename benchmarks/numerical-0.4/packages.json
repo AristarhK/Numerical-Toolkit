@@ -1,0 +1,105 @@
+{
+  "linux-x86_64": {
+    "interpolate": [
+      0.0,
+      0.75,
+      1.0,
+      0.75,
+      0.0
+    ],
+    "convergence": {
+      "extrapolated": 10.0,
+      "fine_error_estimate": 0.0625,
+      "gci_fine_absolute": 0.078125,
+      "gci_fine_percent": 0.7763975155279503,
+      "observed_order": 2.0,
+      "refinement_ratio": 2.0
+    },
+    "simplex": {
+      "best": {
+        "point": [
+          999.999412082344,
+          1999.9994316644525
+        ],
+        "value": 0.03749999999999759
+      },
+      "evaluations": 89
+    },
+    "uniform": {
+      "points": 9,
+      "workers": 3
+    },
+    "archive": "ntk-0.4.0-linux-x86_64.tar.gz",
+    "archive_bytes": 5399937,
+    "payload_bytes": 11927559,
+    "sha256": "e4a736e39dfb6bab8941fa91c5ec02dffa958574e55f503387f14102508761e4",
+    "execution": "Linux x86_64",
+    "binaries_bytes": {
+      "ntk": 8155112,
+      "ntk-cli": 3669384
+    },
+    "gui": {
+      "study": "nelder_mead",
+      "best": {
+        "point": [
+          999.999412082344,
+          1999.9994316644525
+        ],
+        "value": 0.03749999999999759
+      },
+      "evaluations": 89
+    }
+  },
+  "windows-x64": {
+    "interpolate": [
+      0.0,
+      0.75,
+      1.0,
+      0.75,
+      0.0
+    ],
+    "convergence": {
+      "extrapolated": 10.0,
+      "fine_error_estimate": 0.0625,
+      "gci_fine_absolute": 0.078125,
+      "gci_fine_percent": 0.7763975155279503,
+      "observed_order": 2.0,
+      "refinement_ratio": 2.0
+    },
+    "simplex": {
+      "best": {
+        "point": [
+          999.999412082344,
+          1999.9994316644525
+        ],
+        "value": 0.03749999999999759
+      },
+      "evaluations": 89
+    },
+    "uniform": {
+      "points": 9,
+      "workers": 3
+    },
+    "archive": "ntk-0.4.0-windows-x64.zip",
+    "archive_bytes": 4616742,
+    "payload_bytes": 9274519,
+    "sha256": "1d37c12644e759db926f599054f884f69a69275953184127f4a9c7333ddefa38",
+    "execution": "Wine 10.0",
+    "binaries_bytes": {
+      "ntk": 5946368,
+      "ntk-cli": 3225088
+    },
+    "gui": {
+      "study": "interpolate",
+      "values": [
+        0.0,
+        0.75,
+        1.0,
+        0.75,
+        0.0
+      ]
+    }
+  },
+  "root_checkpoint_0.3": "identical numerical report using original model, profile and external binary",
+  "tests_passed": 72
+}

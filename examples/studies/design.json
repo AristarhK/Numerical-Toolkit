@@ -1,0 +1,14 @@
+{
+  "kind": "design",
+  "method": "latin_hypercube",
+  "bounds": {
+    "P": [
+      1,
+      100
+    ]
+  },
+  "seed": 42,
+  "points": 8,
+  "workers": 2,
+  "quantity": "T"
+}

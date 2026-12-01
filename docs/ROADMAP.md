@@ -12,9 +12,11 @@
 
 ## 0.3 — Solver Connect
 
-Реализованы Generic Solver, COMSOL Batch и MAPDL Batch, последовательная очередь, отмена, тайм-ауты и кэш. В CLI и GUI доступен автоматический поиск корня. Generic Solver прошёл проверку на ngspice 44.2. Для COMSOL и MAPDL проверен процессный протокол. Для завершения верификации этих двух интеграций нужны прогоны на лицензированных установках с контрольными моделями. [Отчёт 0.3](../STATUS.md)
+Реализованы Generic Solver, COMSOL Batch и MAPDL Batch, последовательная очередь, отмена, тайм-ауты и кэш. В CLI и GUI доступен автоматический поиск корня. Generic Solver прошёл проверку на ngspice 44.2. Для COMSOL и MAPDL проверен процессный протокол. Для завершения верификации этих двух интеграций нужны прогоны на лицензированных установках с контрольными моделями. [Отчёт 0.3](../STATUS-0.3.md)
 
 ## 0.4 — Numerical Acceleration
+
+Реализованы перечисленные ниже методы. Внешние исследования доступны через GUI и `ntk-cli study`. Независимые точки свипа выполняются через пул Rayon. [Руководство](NUMERICAL_ACCELERATION.md) · [Протокол версии](../STATUS.md)
 
 - `ntk-optimize`: Golden Section и Brent Minimization, затем Nelder–Mead, Powell, L-BFGS-B, Differential Evolution, CMA-ES; границы, min/max и бюджет.
 - `ntk-sampling`: Uniform/Random, LHS, Sobol и Adaptive Sweep. Локальная ошибка интерполяции не гарантирует обнаружение всех особенностей неизвестной функции.

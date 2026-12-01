@@ -39,19 +39,46 @@ pub(super) fn read(
     match format {
         Output::Json => Ok(serde_json::from_slice(&bytes).context("invalid result JSON")?),
         Output::Table {
-            delimiter,
+            status_column,
+            convergence_column,
+            columns,
+            ..
+        }
+        | Output::NumericTable {
             status_column,
             convergence_column,
             columns,
         } => {
-            let mut reader = csv::ReaderBuilder::new()
-                .delimiter(*delimiter as u8)
-                .trim(csv::Trim::All)
-                .from_reader(bytes.as_slice());
-            let header = reader.headers()?.clone();
-            let mut records = reader.records();
-            let record = records.next().context("missing output row")??;
-            ensure!(records.next().is_none(), "expected exactly one output row");
+            let (header, record) = if let Output::Table { delimiter, .. } = format {
+                let mut reader = csv::ReaderBuilder::new()
+                    .delimiter(*delimiter as u8)
+                    .trim(csv::Trim::All)
+                    .from_reader(bytes.as_slice());
+                let header = reader.headers()?.clone();
+                let mut records = reader.records();
+                let row = records.next().context("missing output row")??;
+                ensure!(records.next().is_none(), "expected exactly one output row");
+                (header, row)
+            } else {
+                let mut lines = std::str::from_utf8(&bytes)?
+                    .lines()
+                    .filter(|l| !l.trim().is_empty());
+                let header: csv::StringRecord = lines
+                    .next()
+                    .context("missing header")?
+                    .split_whitespace()
+                    .collect();
+                let row: csv::StringRecord = lines
+                    .next()
+                    .context("missing output row")?
+                    .split_whitespace()
+                    .collect();
+                ensure!(
+                    lines.next().is_none() && header.len() == row.len(),
+                    "expected one complete numeric row"
+                );
+                (header, row)
+            };
             let get = |name: &str| -> Result<&str> {
                 let mut matches = header.iter().enumerate().filter(|(_, key)| *key == name);
                 let (i, _) = matches
@@ -60,13 +87,21 @@ pub(super) fn read(
                 ensure!(matches.next().is_none(), "duplicate column {name}");
                 Ok(&record[i])
             };
-            ensure!(
-                get(status_column)? == "succeeded",
-                "solver did not report succeeded"
-            );
-            let converged = get(convergence_column)?
-                .parse::<bool>()
-                .context("convergence field must be true or false")?;
+            let converged = if matches!(format, Output::NumericTable { .. }) {
+                ensure!(
+                    get(status_column)?.parse::<f64>()? == 1.0,
+                    "numeric success flag must equal one"
+                );
+                get(convergence_column)?.parse::<f64>()? == 1.0
+            } else {
+                ensure!(
+                    get(status_column)? == "succeeded",
+                    "solver did not report succeeded"
+                );
+                get(convergence_column)?
+                    .parse::<bool>()
+                    .context("convergence field must be true or false")?
+            };
             let mut outputs = BTreeMap::new();
             for (key, col) in columns {
                 outputs.insert(

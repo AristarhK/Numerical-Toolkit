@@ -10,6 +10,8 @@ name = "ntk"
 path = "src/main.rs"
 
 [dependencies]
+ntk-studies.workspace = true
+serde_json.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 eframe.workspace = true

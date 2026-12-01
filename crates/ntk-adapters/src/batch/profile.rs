@@ -22,6 +22,12 @@ pub enum Output {
         convergence_column: String,
         columns: BTreeMap<String, String>,
     },
+    /// Scientific whitespace table. A numeric flag of one confirms success/convergence.
+    NumericTable {
+        status_column: String,
+        convergence_column: String,
+        columns: BTreeMap<String, String>,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -126,17 +132,24 @@ impl Profile {
                 "MAPDL uses the configured model as its APDL template"
             );
         }
+        if let Output::Table { delimiter, .. } = &self.output_format {
+            ensure!(
+                [',', ';', '\t'].contains(delimiter),
+                "table delimiter must be comma, semicolon or tab"
+            );
+        }
         if let Output::Table {
-            delimiter,
+            status_column,
+            convergence_column,
+            columns,
+            ..
+        }
+        | Output::NumericTable {
             status_column,
             convergence_column,
             columns,
         } = &self.output_format
         {
-            ensure!(
-                [',', ';', '\t'].contains(delimiter),
-                "table delimiter must be comma, semicolon or tab"
-            );
             ensure!(
                 columns.keys().eq(self.outputs.keys()),
                 "map every output to one column"

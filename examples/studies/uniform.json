@@ -1,0 +1,10 @@
+{
+  "kind": "uniform",
+  "bounds": [
+    1,
+    100
+  ],
+  "points": 9,
+  "quantity": "T",
+  "workers": 3
+}

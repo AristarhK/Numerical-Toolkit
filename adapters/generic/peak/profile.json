@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "driver": {
+    "kind": "generic"
+  },
+  "model_id": "synthetic-peak-heater",
+  "solver_revision": "NTK peak heater, coefficients v1",
+  "executable": "../../../ntk-cli",
+  "model": "heater.json",
+  "inputs": {
+    "P": "kW"
+  },
+  "outputs": {
+    "T": "degC"
+  },
+  "args": [
+    "solver",
+    "sample",
+    "--model",
+    "{{model}}",
+    "--request",
+    "{{request}}",
+    "--output",
+    "{{output}}"
+  ],
+  "output_file": "result.json",
+  "output_format": {
+    "kind": "json"
+  },
+  "timeout_ms": 60000,
+  "cache": true
+}

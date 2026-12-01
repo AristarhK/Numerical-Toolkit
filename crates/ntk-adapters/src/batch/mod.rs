@@ -24,6 +24,13 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+// Keep persisted requests usable for exchange formats whose behavior is unchanged.
+fn adapter_version(profile: &Profile) -> &'static str {
+    match profile.output_format {
+        Output::NumericTable { .. } => "0.4.0",
+        _ => "0.3.0",
+    }
+}
 static RUN_ID: AtomicU64 = AtomicU64::new(0);
 fn hash_file(path: &Path) -> Result<String> {
     let mut hash = Sha256::new();
@@ -86,7 +93,7 @@ impl BatchSolver {
             resources.insert(name.clone(), (path, digest));
         }
         let encoded = serde_json::to_vec(&(
-            env!("CARGO_PKG_VERSION"),
+            adapter_version(&profile),
             &profile,
             &model_digest,
             &exe_digest,
@@ -397,7 +404,10 @@ impl BatchSolver {
             elapsed_ms: start.elapsed().as_millis().try_into().unwrap_or(u64::MAX),
             metadata: BTreeMap::from([
                 ("adapter".into(), format!("{:?}", profile.driver)),
-                ("adapter_version".into(), env!("CARGO_PKG_VERSION").into()),
+                (
+                    "adapter_version".into(),
+                    adapter_version(&self.profile).into(),
+                ),
                 ("solver_revision".into(), profile.solver_revision.clone()),
                 ("model_hash".into(), self.identity.clone()),
                 ("model_sha256".into(), self.model_digest.clone()),
@@ -413,7 +423,7 @@ impl Solver for BatchSolver {
     fn capabilities(&self) -> SolverCapabilities {
         SolverCapabilities {
             name: format!("{:?}", self.profile.driver),
-            version: env!("CARGO_PKG_VERSION").into(),
+            version: adapter_version(&self.profile).into(),
             supports_batch: true,
             supports_cancellation: true,
         }

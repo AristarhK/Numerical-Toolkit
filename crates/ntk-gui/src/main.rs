@@ -3,6 +3,7 @@
 
 mod chart;
 mod connect;
+mod studies;
 mod view;
 mod workspace;
 

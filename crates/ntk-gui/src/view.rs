@@ -12,6 +12,12 @@ const TEAL: Color32 = Color32::from_rgb(125, 219, 194);
 const MUTED: Color32 = Color32::from_rgb(167, 174, 193);
 const WARN: Color32 = Color32::from_rgb(255, 182, 138);
 
+#[derive(Clone, Copy, PartialEq)]
+enum Panel {
+    Connections,
+    Studies,
+}
+
 #[derive(Clone, Copy, Default)]
 struct Language {
     english: bool,
@@ -60,7 +66,8 @@ enum Action {
 pub(crate) struct Desktop {
     workspace: Workspace,
     connections: crate::connect::Connections,
-    show_connections: bool,
+    panel: Option<Panel>,
+    studies: crate::studies::Studies,
     draft: Draft,
     creating: bool,
     lang: Language,
@@ -129,7 +136,8 @@ impl Desktop {
         let mut app = Self {
             workspace,
             connections: Default::default(),
-            show_connections: false,
+            panel: None,
+            studies: Default::default(),
             draft: Draft::default(),
             creating: true,
             lang: Language::default(),
@@ -148,7 +156,7 @@ impl Desktop {
         let result: Result<Option<String>> = (|| {
             match action {
                 Action::New => {
-                    self.show_connections = false;
+                    self.panel = None;
                     self.creating = true;
                     self.draft = Draft::default();
                     if l.english {
@@ -157,7 +165,7 @@ impl Desktop {
                 }
                 Action::Select(id) => {
                     self.workspace.select(id)?;
-                    self.show_connections = false;
+                    self.panel = None;
                     self.creating = false;
                     self.reading.clear();
                 }
@@ -263,12 +271,22 @@ impl Desktop {
                 }
                 if ui
                     .selectable_label(
-                        self.show_connections,
+                        self.panel == Some(Panel::Connections),
                         l.t("Подключение решателя", "Solver connection"),
                     )
                     .clicked()
                 {
-                    self.show_connections = true;
+                    self.panel = Some(Panel::Connections);
+                    self.feedback = None;
+                }
+                if ui
+                    .selectable_label(
+                        self.panel == Some(Panel::Studies),
+                        l.t("Численные исследования", "Numerical studies"),
+                    )
+                    .clicked()
+                {
+                    self.panel = Some(Panel::Studies);
                     self.feedback = None;
                 }
                 ui.add_space(12.0);
@@ -292,7 +310,7 @@ impl Desktop {
                     .id_salt("saved list")
                     .show(ui, |ui| {
                         for row in &self.workspace.rows {
-                            let selected = !self.show_connections
+                            let selected = self.panel.is_none()
                                 && !self.creating
                                 && self
                                     .workspace
@@ -319,7 +337,9 @@ impl Desktop {
                 egui::ScrollArea::vertical()
                     .id_salt(if self.creating { "setup" } else { "analysis" })
                     .show(ui, |ui| {
-                        if self.show_connections {
+                        if self.panel == Some(Panel::Studies) {
+                            self.studies.show(ui, &self.workspace.dir, l.english);
+                        } else if self.panel == Some(Panel::Connections) {
                             let id = self
                                 .workspace
                                 .active

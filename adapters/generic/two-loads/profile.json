@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "driver": {
+    "kind": "generic"
+  },
+  "model_id": "two-load-power",
+  "solver_revision": "Analytical reference, two ideal sources v1",
+  "executable": "../../../ntk-cli",
+  "model": "circuit.json",
+  "inputs": {
+    "R1": "Ohm",
+    "R2": "Ohm"
+  },
+  "outputs": {
+    "W": "W"
+  },
+  "args": [
+    "solver",
+    "sample",
+    "--model",
+    "{{model}}",
+    "--request",
+    "{{request}}",
+    "--output",
+    "{{output}}"
+  ],
+  "output_file": "result.json",
+  "output_format": {
+    "kind": "json"
+  },
+  "timeout_ms": 60000,
+  "cache": true
+}

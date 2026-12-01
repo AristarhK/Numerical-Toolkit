@@ -1,22 +1,35 @@
 [workspace]
 members = [
     "crates/ntk-core",
+    "crates/ntk-optimize",
+    "crates/ntk-sampling",
+    "crates/ntk-interpolation",
+    "crates/ntk-convergence",
     "crates/ntk-roots",
     "crates/ntk-runtime",
     "crates/ntk-adapters",
     "crates/ntk-cli",
     "crates/ntk-storage",
     "crates/ntk-gui",
+    "crates/ntk-studies",
 ]
 resolver = "2"
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 rust-version = "1.89"
 publish = false
 
 [workspace.dependencies]
+ntk-studies = { path = "crates/ntk-studies" }
+rayon = "1.11"
+rand = "0.8"
+nalgebra = { version = "0.33", default-features = false, features = ["std"] }
+ntk-optimize = { path = "crates/ntk-optimize" }
+ntk-sampling = { path = "crates/ntk-sampling" }
+ntk-interpolation = { path = "crates/ntk-interpolation" }
+ntk-convergence = { path = "crates/ntk-convergence" }
 sha2 = "0.10"
 command-group = "5"
 ctrlc = "3.4"

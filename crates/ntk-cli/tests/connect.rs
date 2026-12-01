@@ -31,7 +31,13 @@ impl Case {
         fs::copy(examples.join("heater.json"), dir.join("heater.json")).unwrap();
         let mut config: Value =
             serde_json::from_slice(&fs::read(examples.join("profile.json")).unwrap()).unwrap();
-        config["executable"] = json!(env!("CARGO_BIN_EXE_ntk-cli"));
+        // A concurrent Cargo rebuild may replace its output between solver calls.
+        let source = Path::new(env!("CARGO_BIN_EXE_ntk-cli"));
+        let executable = dir.join(source.file_name().unwrap());
+        if fs::hard_link(source, &executable).is_err() {
+            fs::copy(source, &executable).unwrap();
+        }
+        config["executable"] = json!(executable);
         fs::write(&profile, serde_json::to_vec(&config).unwrap()).unwrap();
         Self { dir, profile }
     }
@@ -319,5 +325,90 @@ fn vendor_profiles_pass_arguments_and_parse_configured_table() {
         let mut s = c.solver(flag());
         let r = s.request(params()).unwrap();
         assert!(s.evaluate(&r).is_err());
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn parallel_study_overlaps_processes_but_returns_input_order() {
+    let c = Case::new();
+    // Neither child can finish until the other has started. A sequential
+    // implementation times out on the first input.
+    c.script(r#"
+touch "../../ready-$1"
+for attempt in $(seq 1 200); do
+  [ -f ../../ready-1 ] && [ -f ../../ready-3 ] && break
+  sleep 0.02
+done
+test -f ../../ready-1 && test -f ../../ready-3
+printf '{"status":"succeeded","convergence":{"converged":true},"outputs":{"T":{"unit":"degC","value":%s}}}' "$1" > result.json"#);
+    let mut profile = c.config();
+    profile["args"] = json!(["{{param:P}}"]);
+    profile["cache"] = json!(false);
+    c.set(&profile);
+    fs::write(
+        c.dir.join("study.json"),
+        r#"{"kind":"uniform","bounds":[1,4],"points":4,"quantity":"T","workers":2}"#,
+    )
+    .unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_ntk-cli"))
+        .current_dir(&c.dir)
+        .args([
+            "study",
+            "--job",
+            "study.json",
+            "--profile",
+            "connection.json",
+            "--output",
+            "report.json",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let r: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        r,
+        serde_json::from_slice::<Value>(&fs::read(c.dir.join("report.json")).unwrap()).unwrap()
+    );
+    assert_eq!(
+        r["report"]["samples"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["value"].as_f64().unwrap())
+            .collect::<Vec<_>>(),
+        [1., 2., 3., 4.]
+    );
+    assert_eq!(c.runs(), 4);
+}
+
+#[cfg(unix)]
+#[test]
+fn scientific_table_preserves_precision_and_rejects_unsuccessful_rows() {
+    let c = Case::new();
+    for (row, accepted) in [
+        ("1.0 1.0 0.02499996125461920", true),
+        ("1.0 0.0 0.025", false),
+        ("0.0 1.0 0.025", false),
+        ("1.0 0.025", false),
+    ] {
+        c.script(&format!(
+            "printf 'status converged temperature\\n {row}\\n' > result.json"
+        ));
+        let mut p = c.config();
+        p["output_format"] = json!({"kind":"numeric_table","status_column":"status","convergence_column":"converged","columns":{"T":"temperature"}});
+        c.set(&p);
+        let mut s = c.solver(flag());
+        let r = s.evaluate(&s.request(params()).unwrap());
+        assert_eq!(r.is_ok(), accepted);
+        if accepted {
+            let v = r.unwrap();
+            assert_eq!(v.outputs["T"].value, 0.024_999_961_254_619_2);
+            assert_eq!(v.metadata["adapter_version"], "0.4.0");
+        }
     }
 }
