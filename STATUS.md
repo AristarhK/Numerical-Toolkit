@@ -8,8 +8,8 @@
 
 | Платформа | Архив | Байты архива | Байты файлов после распаковки |
 |---|---|---:|---:|
-| Linux x86_64 GNU | [tar.gz](portable/ntk-1.0.0-linux-x86_64.tar.gz) | 7 420 698 | 16 396 631 |
-| Windows x64 GNU | [zip](portable/ntk-1.0.0-windows-x64.zip) | 7 579 713 | 14 854 935 |
+| Linux x86_64 GNU | [tar.gz](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-linux-x86_64.tar.gz) | 7 420 698 | 16 396 631 |
+| Windows x64 GNU | [zip](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-windows-x64.zip) | 7 579 713 | 14 854 935 |
 
 Сверены контрольные суммы SHA-256 и состав архивов. В комплекте лежат заголовок C, модуль Python, примеры вызова, схемы JSON и руководства по методам. [Контрольные суммы и размеры](benchmarks/sdk-1.0/packages.json)
 

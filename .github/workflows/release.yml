@@ -17,7 +17,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: portable-${{ inputs.tag || github.ref_name }}
+  group: portable-${{ inputs.tag || github.ref_name }}-${{ inputs.publish == false && 'validate' || 'publish' }}
   cancel-in-progress: false
 jobs:
   package:
@@ -51,8 +51,8 @@ jobs:
       - name: Linux runtime and build dependencies
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libx11-dev libxi-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libegl1-mesa-dev xvfb xauth x11-utils
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
+          sudo apt-get install -y build-essential pkg-config libx11-dev libxi-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev libegl1-mesa-dev xvfb xauth x11-utils
       - name: Restore original archives for release recovery
         if: inputs.archive_ref != ''
         shell: bash
