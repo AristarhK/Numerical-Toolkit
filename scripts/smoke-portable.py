@@ -10,6 +10,17 @@ import sqlite3
 import subprocess
 import tempfile
 import time
+import sys
+import traceback
+
+
+def report_failure(kind, value, tb):
+    message = "".join(traceback.format_exception(kind, value, tb))
+    escaped = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    print(f"::error::{escaped}", flush=True)
+    sys.__excepthook__(kind, value, tb)
+
+sys.excepthook = report_failure
 
 parser = argparse.ArgumentParser()
 parser.add_argument('package', type=Path)
