@@ -1,6 +1,7 @@
 //! Run numerical studies using tabulated data or a configured batch connection.
 #![forbid(unsafe_code)]
 mod advanced;
+mod surrogate;
 use anyhow::{ensure, Context, Result};
 use ntk_adapters::batch::BatchSolver;
 use ntk_core::Solver;
@@ -21,9 +22,16 @@ use std::{
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Study {
+    Ahgp(Box<surrogate::Job>),
     GaussianProcess {
         samples: Vec<ntk_surrogate::Sample>,
         kernel: ntk_surrogate::Kernel,
+        #[serde(default)]
+        shape: ntk_surrogate::Covariance,
+        #[serde(default)]
+        trend: ntk_surrogate::Trend,
+        #[serde(default)]
+        updates: Vec<ntk_surrogate::Sample>,
         queries: Vec<Vec<f64>>,
     },
     BayesianOptimize {
@@ -234,13 +242,26 @@ fn run(
     cancel: Arc<AtomicBool>,
 ) -> Result<(Value, bool)> {
     let quantity = match &job {
+        Study::Ahgp(spec) => return spec.run(workspace, profile, cancel),
         Study::GaussianProcess {
             samples,
             kernel,
+            shape,
+            trend,
+            updates,
             queries,
         } => {
             ensure!(!queries.is_empty(), "need at least one query");
-            let gp = ntk_surrogate::GaussianProcess::fit(samples, kernel.clone())?;
+            let mut gp = ntk_surrogate::GaussianProcess::fit_with(
+                samples,
+                kernel.clone(),
+                shape.clone(),
+                *trend,
+            )?;
+            for s in updates {
+                ensure!(!cancel.load(Ordering::Relaxed), "study cancelled");
+                gp = gp.appended(s.clone())?;
+            }
             let predictions = queries
                 .iter()
                 .map(|x| {

@@ -1,0 +1,23 @@
+// Body of a Model Method in the user's MPH. Create a Method Call tagged ntkEvaluate.
+// Adapt the tags and configure gev1 to return one scalar temperature in degC.
+// -pname/-plist set the model's global parameters before this method runs.
+model.component("comp1").geom("geom1").run();
+model.component("comp1").mesh("mesh1").run();
+model.study("std1").run();
+boolean accepted = !model.sol("sol1").isEmpty() && !model.sol("sol1").hasProblems()
+    && !model.component("comp1").mesh("mesh1").hasProblems();
+if (!accepted) {
+    throw new IllegalStateException("Study or mesh diagnostics: " + model.sol("sol1").getErrorMessage()
+        + " " + model.sol("sol1").getWarningMessage());
+}
+double[][] values = model.result().numerical("gev1").getReal();
+if (values.length != 1 || values[0].length != 1 || !Double.isFinite(values[0][0])) {
+    throw new IllegalStateException("Expected one finite temperature");
+}
+try {
+    java.nio.file.Files.write(java.nio.file.Paths.get("temperature.csv"),
+        ("status,converged,T\nsucceeded," + accepted + "," + values[0][0] + "\n")
+        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+} catch (java.io.IOException e) {
+    throw new IllegalStateException("Writing temperature.csv", e);
+}

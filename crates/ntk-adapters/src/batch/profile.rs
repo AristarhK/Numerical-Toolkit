@@ -8,6 +8,7 @@ use std::path::{Component, Path, PathBuf};
 pub enum Driver {
     Generic,
     ComsolBatch { study: String },
+    ComsolMethod { tag: String },
     MapdlBatch,
 }
 
@@ -59,6 +60,12 @@ pub struct Profile {
     pub cache: bool,
     #[serde(default = "success")]
     pub success_codes: Vec<i32>,
+    /// Discard the private input copy after a verified run. Keep failed runs for diagnosis.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub discard_input: bool,
+    /// Optional maximum residual in the solver's declared convergence norm (JSON exchange).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub residual_limit: Option<f64>,
 }
 fn success() -> Vec<i32> {
     vec![0]
@@ -123,8 +130,14 @@ impl Profile {
                 "output_file and resources require distinct portable filenames: {name}"
             );
         }
-        if let Driver::ComsolBatch { study } = &self.driver {
-            ensure!(simple_name(study), "invalid COMSOL study tag");
+        if let Some(limit) = self.residual_limit {
+            ensure!(
+                limit.is_finite() && limit >= 0.0 && matches!(self.output_format, Output::Json),
+                "residual_limit requires a nonnegative threshold and JSON output"
+            );
+        }
+        if let Driver::ComsolBatch { study: tag } | Driver::ComsolMethod { tag } = &self.driver {
+            ensure!(simple_name(tag), "invalid COMSOL study or method tag");
         }
         if matches!(self.driver, Driver::MapdlBatch) {
             ensure!(
@@ -182,6 +195,8 @@ impl Profile {
                 .is_some_and(|s| s.eq_ignore_ascii_case("exe")),
             "configure a native .exe executable"
         );
+        #[cfg(windows)]
+        let full = dunce::simplified(&full).to_owned();
         Ok(full)
     }
 }

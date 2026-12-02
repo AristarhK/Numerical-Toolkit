@@ -12,3 +12,6 @@ nalgebra.workspace = true
 ntk-sampling.workspace = true
 ntk-optimize.workspace = true
 libm.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

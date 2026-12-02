@@ -32,6 +32,12 @@ const LOADS: Option<&str> = Some("adapters/generic/two-loads/profile.json");
 const PRESETS: &[Preset] = &[
     preset!("Интерполяция", "Interpolation", "interpolate", None),
     preset!(
+        "Адаптивная иерархия GP",
+        "Adaptive GP hierarchy",
+        "ahgp",
+        None
+    ),
+    preset!(
         "Гауссовский процесс / кригинг",
         "Gaussian process / Kriging",
         "kriging",

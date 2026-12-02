@@ -1,5 +1,6 @@
 //! Solver-independent, serializable contracts. No process, GUI or storage dependencies.
 #![forbid(unsafe_code)]
+pub mod mesh;
 
 use std::collections::{BTreeMap, BTreeSet};
 

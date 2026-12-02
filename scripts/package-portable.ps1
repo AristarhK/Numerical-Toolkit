@@ -57,7 +57,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $RepoDir 'examples/solver-request.json') -Destination (Join-Path $Package 'examples')
     Copy-Item -Recurse -LiteralPath (Join-Path $RepoDir 'examples/studies') -Destination (Join-Path $Package 'examples')
     Get-ChildItem -LiteralPath (Join-Path $RepoDir 'adapters') | Copy-Item -Recurse -Destination (Join-Path $Package 'adapters')
-    foreach ($Doc in @('SDK.md','ADVANCED_TOOLKIT.md','NUMERICAL_DEPENDENCIES.txt','NUMERICAL_ACCELERATION.md','USER_GUIDE_RU.md','NUMERICAL_METHODS.md','PORTABLE_BUILD.md','SOLVER_CONNECT.md','COMSOL_INTEGRATION.md','ANSYS_INTEGRATION.md')) {
+    foreach ($Doc in @('SDK.md','SURROGATES_1.1.md','ADVANCED_TOOLKIT.md','NUMERICAL_DEPENDENCIES.txt','NUMERICAL_ACCELERATION.md','USER_GUIDE_RU.md','NUMERICAL_METHODS.md','PORTABLE_BUILD.md','SOLVER_CONNECT.md','COMSOL_INTEGRATION.md','ANSYS_INTEGRATION.md')) {
         Copy-Item -LiteralPath (Join-Path $RepoDir "docs/$Doc") -Destination (Join-Path $Package 'docs')
     }
     foreach ($Report in @('reference-scipy.md', 'reference-scipy.json')) {
