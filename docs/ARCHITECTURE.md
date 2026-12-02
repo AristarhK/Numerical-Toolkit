@@ -4,7 +4,7 @@
 
 NTK — независимый инструмент выбора и проверки численных экспериментов. Он не решает уравнения FEM/CFD и не зависит от других пользовательских репозиториев. Численное ядро получает скалярные результаты через ask/tell; способ получения этих результатов находится за пределами алгоритма.
 
-## Состав версии 0.5
+## Состав версии 1.0
 
 ```text
 ntk-gui ──► ntk-storage ──► ntk-runtime ──► ntk-roots
@@ -14,6 +14,7 @@ ntk-gui ──► ntk-storage ──► ntk-runtime ──► ntk-roots
    └──────► ntk-adapters ─────────────────► ntk-core
 ntk-adapters ──► ntk-storage, ntk-runtime
 ntk-cli ──► ntk-runtime, ntk-roots, ntk-adapters, ntk-core
+ntk-sdk ──► ntk-roots, ntk-studies
 ntk-gui, ntk-cli ──► ntk-studies ──► ntk-adapters, ntk-optimize, ntk-sampling,
                                  ntk-interpolation, ntk-convergence, ntk-surrogate,
                                  ntk-sensitivity, ntk-integration
@@ -62,7 +63,7 @@ Runtime поддерживает кооперативную паузу авто�
 | 0.3 | Generic-процессный адаптер, COMSOL Batch, MAPDL Batch, очередь и кэш |
 | 0.4 | `ntk-optimize`, `ntk-sampling`, `ntk-interpolation`, `ntk-convergence`, nalgebra и Rayon по необходимости |
 | 0.5 | `ntk-surrogate`, `ntk-sensitivity`, `ntk-integration` и двухуровневая оптимизация |
-| 1.0 | `ntk-sdk`, стабильные форматы, C ABI; опциональные bindings |
+| 1.0 | `ntk-sdk`, C ABI v1, версионированный протокол JSON и Python ctypes |
 
 Будущий кэш обязан включать модель и её хеш, параметры с единицами, настройки Study/решателя, точность, версию адаптера и запрошенные выходы. Совпадения параметров недостаточно. В 0.1 кэш внешних расчётов не реализован.
 

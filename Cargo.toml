@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/ntk-core",
+    "crates/ntk-sdk",
     "crates/ntk-surrogate",
     "crates/ntk-sensitivity",
     "crates/ntk-integration",
@@ -19,7 +20,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.5.0"
+version = "1.0.0"
 edition = "2021"
 rust-version = "1.89"
 publish = false
@@ -60,4 +61,4 @@ opt-level = "s"
 lto = "thin"
 codegen-units = 1
 strip = true
-panic = "abort"
+panic = "unwind"

@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NTK SDK v1 response",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "complete": {
+                  "type": "boolean"
+                },
+                "report": {
+                  "type": "object",
+                  "required": [
+                    "study",
+                    "kind"
+                  ]
+                }
+              },
+              "required": [
+                "complete",
+                "report"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "next": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "report": {
+                  "type": "object"
+                },
+                "state": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "next",
+                "report",
+                "state"
+              ],
+              "additionalProperties": true
+            }
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "ok",
+        "result"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "enum": [
+                "invalid_request",
+                "unsupported_version",
+                "calculation_error",
+                "internal_error"
+              ]
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "version",
+        "ok",
+        "error"
+      ],
+      "additionalProperties": true
+    }
+  ]
+}

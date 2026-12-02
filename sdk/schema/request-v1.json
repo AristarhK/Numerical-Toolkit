@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NTK SDK v1 request",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "op": {
+          "const": "study"
+        },
+        "job": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "interpolate",
+                "approximate",
+                "integrate",
+                "convergence",
+                "sensitivity",
+                "gaussian_process",
+                "optimize",
+                "uniform",
+                "adaptive",
+                "design",
+                "bayesian_optimize",
+                "multi_fidelity_optimize",
+                "morris",
+                "sobol_indices"
+              ]
+            }
+          }
+        },
+        "workspace": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "profile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "op",
+        "job"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "op": {
+          "const": "root_start"
+        },
+        "method": {
+          "enum": [
+            "bisection",
+            "brent_dekker"
+          ]
+        },
+        "bounds": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "options": {
+          "type": "object",
+          "properties": {
+            "x_abs_tol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "x_rel_tol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "f_abs_tol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max_iterations": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_evaluations": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "x_abs_tol",
+            "x_rel_tol",
+            "f_abs_tol",
+            "max_iterations",
+            "max_evaluations"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "op",
+        "method",
+        "bounds"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "op": {
+          "const": "root_tell"
+        },
+        "state": {
+          "type": "object"
+        },
+        "x": {
+          "type": "number"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "version",
+        "op",
+        "state",
+        "x",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "cli": "ntk-cli 1.0.0",
+  "python": "3.12.14",
+  "study_kinds": [
+    "gaussian_process",
+    "integrate",
+    "interpolate",
+    "approximate",
+    "sensitivity",
+    "convergence",
+    "bayesian_optimize",
+    "multi_fidelity_optimize",
+    "optimize",
+    "uniform",
+    "adaptive",
+    "design",
+    "morris",
+    "sobol_indices"
+  ],
+  "max_abs_report_difference": 0.0,
+  "sqrt2": {
+    "root": 1.4142135623731364,
+    "residual": 1.1723955140041653e-13,
+    "evaluations": 7,
+    "stop_reason": "residual_tolerance"
+  },
+  "parallel_calls": 64,
+  "c_integral": 2.6666666666666665
+}

@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-02T02:23:45.161575+00:00",
+  "scipy_version": "1.17.0",
+  "python_version": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "binary": "target/release/ntk-cli",
+  "binary_sha256": "dada92cc4bde1790ec5b0351eff6fd81966a1a26b267ce51ed4603b124b0aa1a",
+  "options": {
+    "x_abs_tol": 1e-10,
+    "x_rel_tol": 1e-12,
+    "f_abs_tol": 0.0,
+    "max_iterations": 200,
+    "max_evaluations": 400
+  },
+  "results": [
+    {
+      "function": "quadratic",
+      "algorithm": "scipy.bisect",
+      "root": 1.4142135623260401,
+      "residual": -1.3309153779061944e-10,
+      "iterations": 35,
+      "evaluations": 37,
+      "stop_reason": "converged",
+      "analytical_root": 1.4142135623730951,
+      "absolute_error": 4.705502654189786e-11,
+      "relative_error": 3.3272928356688955e-11,
+      "argument_tolerance": 1.014142135623731e-10
+    },
+    {
+      "function": "quadratic",
+      "algorithm": "scipy.brentq",
+      "root": 1.4142135623731364,
+      "residual": 1.1723955140041653e-13,
+      "iterations": 8,
+      "evaluations": 9,
+      "stop_reason": "converged",
+      "analytical_root": 1.4142135623730951,
+      "absolute_error": 4.1300296516055823e-14,
+      "relative_error": 2.920371973151821e-14,
+      "argument_tolerance": 1.014142135623731e-10
+    },
+    {
+      "function": "quadratic",
+      "algorithm": "ntk.bisection",
+      "root": 1.4142135623842478,
+      "residual": 3.154454475406965e-11,
+      "iterations": 35,
+      "evaluations": 37,
+      "stop_reason": "bracket_tolerance",
+      "conditional_error_bound": 5.820766091346742e-11,
+      "analytical_root": 1.4142135623730951,
+      "absolute_error": 1.1152634371569548e-11,
+      "relative_error": 7.886103392230996e-12,
+      "argument_tolerance": 1.014142135623731e-10
+    },
+    {
+      "function": "quadratic",
+      "algorithm": "ntk.brent",
+      "root": 1.4142135623730951,
+      "residual": 4.440892098500626e-16,
+      "iterations": 8,
+      "evaluations": 10,
+      "stop_reason": "bracket_tolerance",
+      "conditional_error_bound": 2.2204460492503136e-16,
+      "analytical_root": 1.4142135623730951,
+      "absolute_error": 0.0,
+      "relative_error": 0.0,
+      "argument_tolerance": 1.014142135623731e-10
+    },
+    {
+      "function": "cos-minus-x",
+      "algorithm": "scipy.bisect",
+      "root": 0.7390851332456805,
+      "residual": -5.1078363760836965e-11,
+      "iterations": 34,
+      "evaluations": 36,
+      "stop_reason": "converged",
+      "analytical_root": 0.7390851332151607,
+      "absolute_error": 3.051980890234063e-11,
+      "relative_error": 4.1294037088222384e-11,
+      "argument_tolerance": 1.0073908513321516e-10
+    },
+    {
+      "function": "cos-minus-x",
+      "algorithm": "scipy.brentq",
+      "root": 0.7390851332151559,
+      "residual": 7.993605777301127e-15,
+      "iterations": 7,
+      "evaluations": 8,
+      "stop_reason": "converged",
+      "analytical_root": 0.7390851332151607,
+      "absolute_error": 4.773959005888173e-15,
+      "relative_error": 6.459281605517547e-15,
+      "argument_tolerance": 1.0073908513321516e-10
+    },
+    {
+      "function": "cos-minus-x",
+      "algorithm": "ntk.bisection",
+      "root": 0.7390851331874728,
+      "residual": 4.633871064640971e-11,
+      "iterations": 34,
+      "evaluations": 36,
+      "stop_reason": "bracket_tolerance",
+      "conditional_error_bound": 5.820766091346742e-11,
+      "analytical_root": 0.7390851332151607,
+      "absolute_error": 2.768785201112678e-11,
+      "relative_error": 3.746233115348886e-11,
+      "argument_tolerance": 1.0073908513321516e-10
+    },
+    {
+      "function": "cos-minus-x",
+      "algorithm": "ntk.brent",
+      "root": 0.7390851332151607,
+      "residual": 0.0,
+      "iterations": 6,
+      "evaluations": 8,
+      "stop_reason": "residual_tolerance",
+      "conditional_error_bound": 5.925070209022999e-06,
+      "analytical_root": 0.7390851332151607,
+      "absolute_error": 0.0,
+      "relative_error": 0.0,
+      "argument_tolerance": 1.0073908513321516e-10
+    },
+    {
+      "function": "heater",
+      "algorithm": "scipy.bisect",
+      "root": 47.53049234041191,
+      "residual": 6.468781066359952e-11,
+      "iterations": 40,
+      "evaluations": 42,
+      "stop_reason": "converged",
+      "analytical_root": 47.53049234040401,
+      "absolute_error": 7.901235221652314e-12,
+      "relative_error": 1.6623508052610157e-13,
+      "argument_tolerance": 1.47530492340404e-10
+    },
+    {
+      "function": "heater",
+      "algorithm": "scipy.brentq",
+      "root": 47.530492340404045,
+      "residual": 2.8421709430404007e-13,
+      "iterations": 8,
+      "evaluations": 9,
+      "stop_reason": "converged",
+      "analytical_root": 47.53049234040401,
+      "absolute_error": 3.552713678800501e-14,
+      "relative_error": 7.474598944518955e-16,
+      "argument_tolerance": 1.47530492340404e-10
+    },
+    {
+      "function": "heater",
+      "algorithm": "ntk.bisection",
+      "root": 47.53049234041191,
+      "residual": 6.468781066359952e-11,
+      "iterations": 40,
+      "evaluations": 42,
+      "stop_reason": "bracket_tolerance",
+      "conditional_error_bound": 9.003997547551991e-11,
+      "analytical_root": 47.53049234040401,
+      "absolute_error": 7.901235221652314e-12,
+      "relative_error": 1.6623508052610157e-13,
+      "argument_tolerance": 1.47530492340404e-10
+    },
+    {
+      "function": "heater",
+      "algorithm": "ntk.brent",
+      "root": 47.53049234040402,
+      "residual": 0.0,
+      "iterations": 7,
+      "evaluations": 9,
+      "stop_reason": "residual_tolerance",
+      "conditional_error_bound": 8.659590378101713e-09,
+      "analytical_root": 47.53049234040401,
+      "absolute_error": 7.105427357601002e-15,
+      "relative_error": 1.494919788903791e-16,
+      "argument_tolerance": 1.47530492340404e-10
+    }
+  ],
+  "comparisons": [
+    {
+      "function": "quadratic",
+      "ntk_method": "bisection",
+      "reference_method": "scipy.bisect",
+      "absolute_difference": 5.820766091346741e-11,
+      "combined_tolerance": 2.02831979838425e-10,
+      "passed": true
+    },
+    {
+      "function": "quadratic",
+      "ntk_method": "bisection",
+      "reference_method": "scipy.brentq",
+      "absolute_difference": 1.1111334075053492e-11,
+      "combined_tolerance": 2.02831979838425e-10,
+      "passed": true
+    },
+    {
+      "function": "quadratic",
+      "ntk_method": "brent",
+      "reference_method": "scipy.bisect",
+      "absolute_difference": 4.705502654189786e-11,
+      "combined_tolerance": 2.02831979838425e-10,
+      "passed": true
+    },
+    {
+      "function": "quadratic",
+      "ntk_method": "brent",
+      "reference_method": "scipy.brentq",
+      "absolute_difference": 4.1300296516055823e-14,
+      "combined_tolerance": 2.02831979838425e-10,
+      "passed": true
+    },
+    {
+      "function": "cos-minus-x",
+      "ntk_method": "bisection",
+      "reference_method": "scipy.bisect",
+      "absolute_difference": 5.820766091346741e-11,
+      "combined_tolerance": 2.0147994662326973e-10,
+      "passed": true
+    },
+    {
+      "function": "cos-minus-x",
+      "ntk_method": "bisection",
+      "reference_method": "scipy.brentq",
+      "absolute_difference": 2.768307805212089e-11,
+      "combined_tolerance": 2.0147994662326973e-10,
+      "passed": true
+    },
+    {
+      "function": "cos-minus-x",
+      "ntk_method": "brent",
+      "reference_method": "scipy.bisect",
+      "absolute_difference": 3.051980890234063e-11,
+      "combined_tolerance": 2.0147994662326973e-10,
+      "passed": true
+    },
+    {
+      "function": "cos-minus-x",
+      "ntk_method": "brent",
+      "reference_method": "scipy.brentq",
+      "absolute_difference": 4.773959005888173e-15,
+      "combined_tolerance": 2.0147994662326973e-10,
+      "passed": true
+    },
+    {
+      "function": "heater",
+      "ntk_method": "bisection",
+      "reference_method": "scipy.bisect",
+      "absolute_difference": 0.0,
+      "combined_tolerance": 2.9517467151852963e-10,
+      "passed": true
+    },
+    {
+      "function": "heater",
+      "ntk_method": "bisection",
+      "reference_method": "scipy.brentq",
+      "absolute_difference": 7.865708084864309e-12,
+      "combined_tolerance": 2.9517467151852963e-10,
+      "passed": true
+    },
+    {
+      "function": "heater",
+      "ntk_method": "brent",
+      "reference_method": "scipy.bisect",
+      "absolute_difference": 7.894129794294713e-12,
+      "combined_tolerance": 2.9517467151852963e-10,
+      "passed": true
+    },
+    {
+      "function": "heater",
+      "ntk_method": "brent",
+      "reference_method": "scipy.brentq",
+      "absolute_difference": 2.842170943040401e-14,
+      "combined_tolerance": 2.9517467151852963e-10,
+      "passed": true
+    }
+  ],
+  "all_passed": true,
+  "limitations": [
+    "Equal nominal tolerances; different stopping conventions and returned points.",
+    "Smooth analytic cases only; no physical validation or solver integration claim.",
+    "Heater is an explicitly synthetic analytical model.",
+    "No execution-time speed comparison between Python and NTK.",
+    "SciPy is an optional development dependency, never an NTK runtime requirement."
+  ]
+}

@@ -17,7 +17,7 @@ if (-not $Binaries) {
     if ($env:OS -ne 'Windows_NT') { throw 'Run this build on Windows x64, or specify an existing release directory with -Binaries.' }
     Push-Location $RepoDir
     try {
-        & cargo build --release --locked --target x86_64-pc-windows-msvc -p ntk-gui -p ntk-cli
+        & cargo build --release --locked --target x86_64-pc-windows-msvc -p ntk-gui -p ntk-cli -p ntk-sdk
         if ($LASTEXITCODE -ne 0) { throw 'Cargo build failed.' }
         $Target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'target' }
         $Binaries = (Resolve-Path (Join-Path $Target 'x86_64-pc-windows-msvc/release')).Path
@@ -29,7 +29,7 @@ try {
     foreach ($Dir in @('adapters','config','examples','experiments','results','logs','docs','benchmarks')) {
         [IO.Directory]::CreateDirectory((Join-Path $Package $Dir)) | Out-Null
     }
-    foreach ($Name in @('ntk.exe','ntk-cli.exe')) {
+    foreach ($Name in @('ntk.exe','ntk-cli.exe','ntk_sdk.dll')) {
         $Binary = Join-Path $Binaries $Name
         $Reader = [IO.BinaryReader]::new([IO.File]::OpenRead($Binary))
         try {
@@ -41,12 +41,23 @@ try {
         } finally { $Reader.Dispose() }
         Copy-Item -LiteralPath $Binary -Destination $Package
     }
+    foreach ($Dir in @('include','python','examples','schema','lib')) {
+        [IO.Directory]::CreateDirectory((Join-Path $Package "sdk/$Dir")) | Out-Null
+    }
+    foreach ($File in @('include/ntk.h','python/ntk.py','examples/study.c','examples/root.py','schema/request-v1.json','schema/response-v1.json')) {
+        Copy-Item -LiteralPath (Join-Path $RepoDir "sdk/$File") -Destination (Join-Path $Package "sdk/$File")
+    }
+    if (Test-Path -LiteralPath (Join-Path $Binaries 'ntk_sdk.dll.lib')) {
+        Copy-Item -LiteralPath (Join-Path $Binaries 'ntk_sdk.dll.lib') -Destination (Join-Path $Package 'sdk/lib/ntk_sdk.lib')
+    } else {
+        Copy-Item -LiteralPath (Join-Path $Binaries 'libntk_sdk.dll.a') -Destination (Join-Path $Package 'sdk/lib')
+    }
     Copy-Item -LiteralPath (Join-Path $RepoDir 'portable/README.md') -Destination (Join-Path $Package 'README.txt')
     Copy-Item -LiteralPath (Join-Path $RepoDir 'LICENSE') -Destination (Join-Path $Package 'LICENSE-existing.txt')
     Copy-Item -LiteralPath (Join-Path $RepoDir 'examples/solver-request.json') -Destination (Join-Path $Package 'examples')
     Copy-Item -Recurse -LiteralPath (Join-Path $RepoDir 'examples/studies') -Destination (Join-Path $Package 'examples')
     Get-ChildItem -LiteralPath (Join-Path $RepoDir 'adapters') | Copy-Item -Recurse -Destination (Join-Path $Package 'adapters')
-    foreach ($Doc in @('ADVANCED_TOOLKIT.md','NUMERICAL_DEPENDENCIES.txt','NUMERICAL_ACCELERATION.md','USER_GUIDE_RU.md','NUMERICAL_METHODS.md','PORTABLE_BUILD.md','SOLVER_CONNECT.md','COMSOL_INTEGRATION.md','ANSYS_INTEGRATION.md')) {
+    foreach ($Doc in @('SDK.md','ADVANCED_TOOLKIT.md','NUMERICAL_DEPENDENCIES.txt','NUMERICAL_ACCELERATION.md','USER_GUIDE_RU.md','NUMERICAL_METHODS.md','PORTABLE_BUILD.md','SOLVER_CONNECT.md','COMSOL_INTEGRATION.md','ANSYS_INTEGRATION.md')) {
         Copy-Item -LiteralPath (Join-Path $RepoDir "docs/$Doc") -Destination (Join-Path $Package 'docs')
     }
     foreach ($Report in @('reference-scipy.md', 'reference-scipy.json')) {

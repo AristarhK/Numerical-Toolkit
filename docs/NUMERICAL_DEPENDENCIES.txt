@@ -1,4 +1,4 @@
-Notices for numerical dependencies used by NTK 0.5.
+Notices for numerical dependencies used by NTK 1.0.
 These licenses apply to their respective third-party components.
 
 alloy-lbfgsb-0.1.0

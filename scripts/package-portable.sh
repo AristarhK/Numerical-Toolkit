@@ -4,7 +4,7 @@ set -euo pipefail
 usage() {
   cat <<'HELP'
 Usage: scripts/package-portable.sh [--binaries DIR] [--platform linux-x86_64|windows-x64] [--output-dir DIR]
-Build and package NTK for native Linux, or stage an existing pair of release binaries.
+Build and package NTK for native Linux, or stage release binaries and the SDK library.
 --output-dir is the parent for the versioned directory, archive and checksum.
 HELP
 }
@@ -40,10 +40,10 @@ for name in "$folder" "$archive" "$archive.sha256"; do
 done
 if [[ -z $binary_dir ]]; then
   if [[ $platform != linux-x86_64 || $(uname -sm) != 'Linux x86_64' ]]; then
-    echo 'Specify --binaries containing both release executables for the selected platform.' >&2
+    echo 'Specify --binaries containing the release executables and SDK library for the selected platform.' >&2
     exit 2
   fi
-  (cd -- "$repo_dir" && cargo build --release --locked -p ntk-gui -p ntk-cli)
+  (cd -- "$repo_dir" && cargo build --release --locked -p ntk-gui -p ntk-cli -p ntk-sdk)
   binary_dir=${CARGO_TARGET_DIR:-"$repo_dir/target"}
   if [[ $binary_dir != /* ]]; then binary_dir="$repo_dir/$binary_dir"; fi
   binary_dir="$binary_dir/release"
@@ -60,12 +60,37 @@ for app in ntk ntk-cli; do
   fi
   install -m 755 -- "$binary_dir/$name" "$package/$name"
 done
+if [[ $platform == linux-x86_64 ]]; then
+  library=libntk_sdk.so
+else
+  library=ntk_sdk.dll
+fi
+if ! file -b -- "$binary_dir/$library" | grep -Eq "$format"; then
+  echo "Expected $platform SDK library: $binary_dir/$library" >&2
+  exit 1
+fi
+install -m 755 -- "$binary_dir/$library" "$package/$library"
+for dir in include python examples schema; do
+  mkdir -p -- "$package/sdk/$dir"
+done
+install -m 644 -- "$repo_dir/sdk/include/ntk.h" "$package/sdk/include/"
+install -m 644 -- "$repo_dir/sdk/python/ntk.py" "$package/sdk/python/"
+install -m 644 -- "$repo_dir/sdk/examples/"{study.c,root.py} "$package/sdk/examples/"
+install -m 644 -- "$repo_dir/sdk/schema/"*.json "$package/sdk/schema/"
+if [[ $platform == windows-x64 ]]; then
+  mkdir -p -- "$package/sdk/lib"
+  if [[ -f "$binary_dir/libntk_sdk.dll.a" ]]; then
+    install -m 644 -- "$binary_dir/libntk_sdk.dll.a" "$package/sdk/lib/"
+  else
+    install -m 644 -- "$binary_dir/ntk_sdk.dll.lib" "$package/sdk/lib/ntk_sdk.lib"
+  fi
+fi
 install -m 644 -- "$repo_dir/portable/README.md" "$package/README.txt"
 install -m 644 -- "$repo_dir/LICENSE" "$package/LICENSE-existing.txt"
 install -m 644 -- "$repo_dir/examples/solver-request.json" "$package/examples/"
 cp -R -- "$repo_dir/examples/studies" "$package/examples/"
 cp -R -- "$repo_dir/adapters/." "$package/adapters/"
-for doc in ADVANCED_TOOLKIT.md NUMERICAL_DEPENDENCIES.txt NUMERICAL_ACCELERATION.md USER_GUIDE_RU.md NUMERICAL_METHODS.md PORTABLE_BUILD.md SOLVER_CONNECT.md COMSOL_INTEGRATION.md ANSYS_INTEGRATION.md; do
+for doc in SDK.md ADVANCED_TOOLKIT.md NUMERICAL_DEPENDENCIES.txt NUMERICAL_ACCELERATION.md USER_GUIDE_RU.md NUMERICAL_METHODS.md PORTABLE_BUILD.md SOLVER_CONNECT.md COMSOL_INTEGRATION.md ANSYS_INTEGRATION.md; do
   install -m 644 -- "$repo_dir/docs/$doc" "$package/docs/"
 done
 install -m 644 -- "$repo_dir/benchmarks/reference-scipy.md" "$repo_dir/benchmarks/reference-scipy.json" "$package/benchmarks/"

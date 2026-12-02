@@ -1,0 +1,66 @@
+{
+  "ntk": "ntk-cli 1.0.0",
+  "scipy": "1.17.0",
+  "interpolation_max_abs_error": {
+    "linear": 2.220446049250313e-16,
+    "natural_cubic": 3.3306690738754696e-16,
+    "pchip": 4.440892098500626e-16,
+    "polynomial": 8.881784197001252e-16,
+    "chebyshev": 1.2975731600306517e-15,
+    "gaussian_rbf": 4.773959005888173e-15
+  },
+  "scalar_maximum": {
+    "brent": {
+      "point": [
+        60.0
+      ],
+      "value": 380.0,
+      "evaluations": 8
+    },
+    "golden_section": {
+      "point": [
+        60.00000125239407
+      ],
+      "value": 379.99999999999983,
+      "evaluations": 37
+    }
+  },
+  "two_loads": {
+    "reference_ohms": [
+      1000,
+      2000
+    ],
+    "reference_watts": 0.0375,
+    "result": {
+      "point": [
+        999.999412082344,
+        1999.9994316644525
+      ],
+      "value": 0.03749999999999759
+    },
+    "evaluations": 89
+  },
+  "ordered_sobol_points_matching_scipy": 16,
+  "adaptive_peak_evaluations": 65,
+  "grid_convergence": {
+    "extrapolated": 10.0,
+    "fine_error_estimate": 0.0625,
+    "gci_fine_absolute": 0.078125,
+    "gci_fine_percent": 0.7763975155279503,
+    "observed_order": 2.0,
+    "refinement_ratio": 2.0
+  },
+  "ngspice_load": {
+    "executable_sha256": "5854f6506e3e54e0553b687401a5d82aec82229c2c28a93b7eb37b6e079dda84",
+    "source_sha256": "8af4960e4df148aedd7602cca4bd3f9fd20a1c4defc9c59f9bbcae1c415508c5",
+    "scipy_reference_ohms": 1000.0000172594263,
+    "ntk_best": {
+      "point": [
+        999.9999990700702
+      ],
+      "value": 0.02500000000000001
+    },
+    "evaluations": 14,
+    "stop": "argument_tolerance"
+  }
+}
