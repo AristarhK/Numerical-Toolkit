@@ -2,6 +2,7 @@
 """Exercise an extracted portable package on its native OS, without build tools."""
 import argparse
 import ctypes
+from contextlib import closing
 import json
 import math
 import os
@@ -91,7 +92,7 @@ with tempfile.TemporaryDirectory(prefix='NTK проверка ') as workspace:
             db_path = Path(workspace) / 'experiments/ntk.sqlite3'
             if not db_path.is_file():
                 raise RuntimeError('GUI did not create its workspace database')
-            with sqlite3.connect(db_path) as db:
+            with closing(sqlite3.connect(db_path)) as db:
                 if db.execute('pragma integrity_check').fetchone()[0] != 'ok':
                     raise RuntimeError('Invalid workspace database')
         finally:
