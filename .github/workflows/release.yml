@@ -10,6 +10,10 @@ on:
       archive_ref:
         description: 'Recovery only: Git ref containing existing portable archives; blank builds from source'
         required: false
+      publish:
+        description: 'Publish assets after validation (disable for a build rehearsal)'
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -89,6 +93,19 @@ jobs:
       - name: Linux portable runtime smoke test
         if: runner.os == 'Linux'
         run: xvfb-run -a python3 "$RUNNER_TEMP/smoke-portable.py" "dist/extracted/NTK-Portable-$VERSION-linux-x86_64" "$VERSION"
+      # Hosted Windows runners have no GPU OpenGL driver. Use a verified
+      # software driver only in the extracted test copy, never in the archive.
+      - name: Software OpenGL for the Windows test machine
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z'
+          $archive = "$env:RUNNER_TEMP/mesa.7z"
+          Invoke-WebRequest $url -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne '64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1') { throw 'Mesa checksum mismatch' }
+          7z x $archive "-o$env:RUNNER_TEMP/mesa" -y
+          if ($LASTEXITCODE -ne 0) { throw 'Mesa extraction failed' }
+          Copy-Item "$env:RUNNER_TEMP/mesa/x64/*.dll" "dist/extracted/NTK-Portable-$env:VERSION-windows-x64/"
       - name: Windows portable runtime smoke test
         if: runner.os == 'Windows'
         shell: pwsh
@@ -104,6 +121,7 @@ jobs:
             dist/*.sha256
           if-no-files-found: error
   publish:
+    if: github.event_name == 'push' || inputs.publish
     needs: package
     runs-on: ubuntu-latest
     permissions:
