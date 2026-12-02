@@ -17,7 +17,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: portable-${{ inputs.tag || github.ref_name }}-${{ inputs.publish == false && 'validate' || 'publish' }}
+  group: portable-${{ inputs.tag || github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && inputs.publish == false && 'validate' || 'publish' }}
   cancel-in-progress: false
 jobs:
   package:
