@@ -19,7 +19,7 @@ permissions:
   contents: read
 concurrency:
   group: portable-${{ inputs.tag || github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && inputs.publish == false && 'validate' || 'publish' }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   package:
     strategy:
@@ -97,11 +97,14 @@ jobs:
             tar xzf "ntk-$VERSION-$PLATFORM.tar.gz" -C extracted
           fi
       - name: Compare SDK and CLI on packaged study examples
-        if: inputs.archive_ref == '' && github.event_name == 'pull_request'
+        if: inputs.archive_ref == '' && hashFiles('scripts/verify-comsol-launch.py') != ''
         shell: bash
         env:
           PLATFORM: ${{ matrix.platform }}
-        run: python -X utf8 scripts/validate-sdk.py --kit "dist/extracted/NTK-Portable-$VERSION-$PLATFORM"
+        run: |
+          kit="dist/extracted/NTK-Portable-$VERSION-$PLATFORM"
+          python -X utf8 scripts/validate-sdk.py --kit "$kit"
+          python -X utf8 scripts/verify-comsol-launch.py "$kit"
       - name: Linux portable runtime smoke test
         if: runner.os == 'Linux'
         run: xvfb-run -a python3 "$RUNNER_TEMP/smoke-portable.py" "dist/extracted/NTK-Portable-$VERSION-linux-x86_64" "$VERSION"
@@ -157,8 +160,9 @@ jobs:
         run: |
           cd dist
           sha256sum -c *.sha256
-          if ! gh release view "$RELEASE_TAG"; then
-            gh release create "$RELEASE_TAG" --verify-tag --generate-notes
+          if gh release view "$RELEASE_TAG"; then
+            # Recovery can add missing files, while existing assets stay protected.
+            gh release upload "$RELEASE_TAG" *.zip *.tar.gz *.sha256
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --generate-notes *.zip *.tar.gz *.sha256
           fi
-          # Refuse to silently replace assets on an existing release.
-          gh release upload "$RELEASE_TAG" *.zip *.tar.gz *.sha256

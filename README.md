@@ -2,7 +2,7 @@
 
 В разделе **Численные исследования → Адаптивная иерархия GP** можно сравнить модели по прогнозам вне обучающего фолда. То же задание доступно через CLI и SDK v1. [Алгоритмы, интервалы и Benchmark 006](docs/SURROGATES_1.1.md) · [Прямой запуск COMSOL и перестроение сетки](docs/COMSOL_INTEGRATION.md)
 
-NTK 1.0 выполняет одни и те же численные исследования из графического приложения, командной строки и стороннего процесса через SDK. В архив входят C ABI для x64, модуль Python для ctypes, заголовок и примеры. Для первого вызова из Python выполните `python sdk/examples/root.py` из распакованного архива. [Руководство SDK](docs/SDK.md)
+NTK выполняет одни и те же численные исследования из графического приложения, командной строки и стороннего процесса через SDK. В архив входят C ABI для x64, модуль Python для ctypes, заголовок и примеры. Для первого вызова из Python выполните `python sdk/examples/root.py` из распакованного архива. [Руководство SDK](docs/SDK.md)
 
 
 В версии 0.5 в разделе **Численные исследования** доступны гауссовские процессы и кригинг, байесовская оптимизация, расчёт с двумя уровнями точности, чувствительность Морриса и индексы Соболя. Для табличного интегрирования добавлены правила трапеций и Симпсона. [Руководство и задания 0.5](docs/ADVANCED_TOOLKIT.md)
@@ -15,12 +15,12 @@ NTK подбирает параметры инженерных моделей, �
 
 ## Запуск из портативной сборки
 
-Готовые приложения версии **1.0.0** (Rust и Python для запуска не нужны):
+Готовые приложения версии **1.1.0** (Rust и Python для запуска не нужны):
 
 | Платформа | Скачать | SHA-256 |
 |---|---|---|
-| Windows x64 | [ntk-1.0.0-windows-x64.zip](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-windows-x64.zip) | [Контрольная сумма](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-windows-x64.zip.sha256) |
-| Linux x86_64 | [ntk-1.0.0-linux-x86_64.tar.gz](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-linux-x86_64.tar.gz) | [Контрольная сумма](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-linux-x86_64.tar.gz.sha256) |
+| Windows x64 | [ntk-1.1.0-windows-x64.zip](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.1.0/ntk-1.1.0-windows-x64.zip) | [Контрольная сумма](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.1.0/ntk-1.1.0-windows-x64.zip.sha256) |
+| Linux x86_64 | [ntk-1.1.0-linux-x86_64.tar.gz](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.1.0/ntk-1.1.0-linux-x86_64.tar.gz) | [Контрольная сумма](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.1.0/ntk-1.1.0-linux-x86_64.tar.gz.sha256) |
 
 Скачайте архив, распакуйте **весь каталог** и запустите `ntk.exe` в Windows
 или `./ntk` в Linux. Windows требует x64 и рабочего драйвера OpenGL;

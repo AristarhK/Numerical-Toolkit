@@ -63,6 +63,25 @@ def check(kit, client):
             error = compare_report(sdk_report["report"], json.loads(result.stdout), name)
             summary["max_abs_report_difference"] = max(summary["max_abs_report_difference"], error)
             summary["study_kinds"].append(job["kind"])
+        heater_job = {
+            "kind": "ahgp",
+            "samples": [{"point": [x], "value": 20 + 12*x - 0.04*x*x} for x in (10, 30, 50, 70)],
+            "queries": [[60]], "options": {"methods": ["global"]},
+            "active": {"parameters": ["P"], "quantity": "T", "candidates": [[30], [60], [90]],
+                       "target_rmse": 0.0, "max_new_evaluations": 1}}
+        heater_profile = kit / "adapters/generic/profile.json"
+        def active_report():
+            result = lib.study(heater_job, workspace=work, profile=heater_profile)
+            assert not result["complete"]
+            report = result["report"]["report"]
+            assert report["stop"] == "budget" and report["new_evaluations"] == 1
+            evaluation, = report["evaluations"]
+            x = evaluation["inputs"]["P"]["value"]
+            assert x in (60, 90) and math.isclose(evaluation["outputs"]["T"]["value"], 20 + 12*x - 0.04*x*x)
+            return evaluation
+        assert active_report()["metadata"]["cache"] == "miss"
+        assert active_report()["metadata"]["cache"] == "hit"
+        summary["active_budget_and_cache_verified"] = True
         peak = kit / "adapters/generic/peak/profile.json"
         short = json.loads((jobs / "optimize.json").read_text())
         short["options"]["max_evaluations"] = 2

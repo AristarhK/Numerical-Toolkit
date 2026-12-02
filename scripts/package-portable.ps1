@@ -26,7 +26,7 @@ if (-not $Binaries) {
 $Staging = Join-Path $OutputDir ('.ntk-package-' + [Guid]::NewGuid().ToString('N'))
 $Package = Join-Path $Staging $Folder
 try {
-    foreach ($Dir in @('adapters','config','examples','experiments','results','logs','docs','benchmarks')) {
+    foreach ($Dir in @('adapters','config','examples','experiments','results','logs','docs','benchmarks','scripts')) {
         [IO.Directory]::CreateDirectory((Join-Path $Package $Dir)) | Out-Null
     }
     foreach ($Name in @('ntk.exe','ntk-cli.exe','ntk_sdk.dll')) {
@@ -63,6 +63,8 @@ try {
     foreach ($Report in @('reference-scipy.md', 'reference-scipy.json')) {
         Copy-Item -LiteralPath (Join-Path $RepoDir "benchmarks/$Report") -Destination (Join-Path $Package 'benchmarks')
     }
+    Copy-Item -Recurse -LiteralPath (Join-Path $RepoDir 'benchmarks/surrogate-1.1') -Destination (Join-Path $Package 'benchmarks')
+    Copy-Item -LiteralPath (Join-Path $RepoDir 'scripts/diagnose-comsol-launch.py') -Destination (Join-Path $Package 'scripts')
     $Size = (Get-ChildItem -LiteralPath $Package -Recurse -File | Measure-Object Length -Sum).Sum
     if ($Size -gt 50000000) { throw "Portable payload exceeds 50 MB: $Size bytes" }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
