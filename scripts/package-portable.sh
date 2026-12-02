@@ -51,7 +51,7 @@ fi
 staging=$(mktemp -d -- "$output_dir/.ntk-package.XXXXXXXX")
 trap 'rm -rf -- "$staging"' EXIT
 package="$staging/$folder"
-mkdir -p -- "$package"/{adapters,config,examples,experiments,results,logs,docs,benchmarks}
+mkdir -p -- "$package"/{adapters,config,examples,experiments,results,logs,docs,benchmarks,scripts}
 for app in ntk ntk-cli; do
   name="$app$suffix"
   if ! file -b -- "$binary_dir/$name" | grep -Eq "$format"; then
@@ -90,10 +90,12 @@ install -m 644 -- "$repo_dir/LICENSE" "$package/LICENSE-existing.txt"
 install -m 644 -- "$repo_dir/examples/solver-request.json" "$package/examples/"
 cp -R -- "$repo_dir/examples/studies" "$package/examples/"
 cp -R -- "$repo_dir/adapters/." "$package/adapters/"
-for doc in SDK.md ADVANCED_TOOLKIT.md NUMERICAL_DEPENDENCIES.txt NUMERICAL_ACCELERATION.md USER_GUIDE_RU.md NUMERICAL_METHODS.md PORTABLE_BUILD.md SOLVER_CONNECT.md COMSOL_INTEGRATION.md ANSYS_INTEGRATION.md; do
+for doc in SDK.md SURROGATES_1.1.md ADVANCED_TOOLKIT.md NUMERICAL_DEPENDENCIES.txt NUMERICAL_ACCELERATION.md USER_GUIDE_RU.md NUMERICAL_METHODS.md PORTABLE_BUILD.md SOLVER_CONNECT.md COMSOL_INTEGRATION.md ANSYS_INTEGRATION.md; do
   install -m 644 -- "$repo_dir/docs/$doc" "$package/docs/"
 done
 install -m 644 -- "$repo_dir/benchmarks/reference-scipy.md" "$repo_dir/benchmarks/reference-scipy.json" "$package/benchmarks/"
+cp -R -- "$repo_dir/benchmarks/surrogate-1.1" "$package/benchmarks/"
+install -m 644 -- "$repo_dir/scripts/diagnose-comsol-launch.py" "$package/scripts/"
 # Count regular file payload bytes, independent of filesystem block size.
 size=$(find "$package" -type f -printf '%s\n' | awk '{sum += $1} END {printf "%.0f\n", sum}')
 if ((size > 50000000)); then echo "Portable payload exceeds 50 MB: $size bytes" >&2; exit 1; fi

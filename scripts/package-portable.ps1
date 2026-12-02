@@ -26,7 +26,7 @@ if (-not $Binaries) {
 $Staging = Join-Path $OutputDir ('.ntk-package-' + [Guid]::NewGuid().ToString('N'))
 $Package = Join-Path $Staging $Folder
 try {
-    foreach ($Dir in @('adapters','config','examples','experiments','results','logs','docs','benchmarks')) {
+    foreach ($Dir in @('adapters','config','examples','experiments','results','logs','docs','benchmarks','scripts')) {
         [IO.Directory]::CreateDirectory((Join-Path $Package $Dir)) | Out-Null
     }
     foreach ($Name in @('ntk.exe','ntk-cli.exe','ntk_sdk.dll')) {
@@ -57,12 +57,14 @@ try {
     Copy-Item -LiteralPath (Join-Path $RepoDir 'examples/solver-request.json') -Destination (Join-Path $Package 'examples')
     Copy-Item -Recurse -LiteralPath (Join-Path $RepoDir 'examples/studies') -Destination (Join-Path $Package 'examples')
     Get-ChildItem -LiteralPath (Join-Path $RepoDir 'adapters') | Copy-Item -Recurse -Destination (Join-Path $Package 'adapters')
-    foreach ($Doc in @('SDK.md','ADVANCED_TOOLKIT.md','NUMERICAL_DEPENDENCIES.txt','NUMERICAL_ACCELERATION.md','USER_GUIDE_RU.md','NUMERICAL_METHODS.md','PORTABLE_BUILD.md','SOLVER_CONNECT.md','COMSOL_INTEGRATION.md','ANSYS_INTEGRATION.md')) {
+    foreach ($Doc in @('SDK.md','SURROGATES_1.1.md','ADVANCED_TOOLKIT.md','NUMERICAL_DEPENDENCIES.txt','NUMERICAL_ACCELERATION.md','USER_GUIDE_RU.md','NUMERICAL_METHODS.md','PORTABLE_BUILD.md','SOLVER_CONNECT.md','COMSOL_INTEGRATION.md','ANSYS_INTEGRATION.md')) {
         Copy-Item -LiteralPath (Join-Path $RepoDir "docs/$Doc") -Destination (Join-Path $Package 'docs')
     }
     foreach ($Report in @('reference-scipy.md', 'reference-scipy.json')) {
         Copy-Item -LiteralPath (Join-Path $RepoDir "benchmarks/$Report") -Destination (Join-Path $Package 'benchmarks')
     }
+    Copy-Item -Recurse -LiteralPath (Join-Path $RepoDir 'benchmarks/surrogate-1.1') -Destination (Join-Path $Package 'benchmarks')
+    Copy-Item -LiteralPath (Join-Path $RepoDir 'scripts/diagnose-comsol-launch.py') -Destination (Join-Path $Package 'scripts')
     $Size = (Get-ChildItem -LiteralPath $Package -Recurse -File | Measure-Object Length -Sum).Sum
     if ($Size -gt 50000000) { throw "Portable payload exceeds 50 MB: $Size bytes" }
     Add-Type -AssemblyName System.IO.Compression.FileSystem

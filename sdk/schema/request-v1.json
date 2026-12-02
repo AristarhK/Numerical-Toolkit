@@ -25,6 +25,7 @@
                 "convergence",
                 "sensitivity",
                 "gaussian_process",
+                "ahgp",
                 "optimize",
                 "uniform",
                 "adaptive",

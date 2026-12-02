@@ -220,6 +220,12 @@ impl BatchSolver {
     }
     fn verified(&self, r: &EvaluationRequest, value: &EvaluationResult) -> Result<()> {
         value.validate_for(r)?;
+        if let Some(limit) = self.profile.residual_limit {
+            ensure!(
+                value.convergence.residual.is_some_and(|v| v <= limit),
+                "missing residual or residual above configured threshold {limit}"
+            );
+        }
         for key in &r.requested_outputs {
             ensure!(
                 value.outputs[key].unit == self.profile.outputs[key],
@@ -236,18 +242,24 @@ impl BatchSolver {
             "calculation cancelled"
         );
         ensure!(
-            hash_file(&self.model)? == self.model_digest
-                && hash_file(&self.executable)? == self.exe_digest,
-            "model or executable changed; reopen the connection"
+            hash_file(&self.executable)? == self.exe_digest,
+            "executable changed; reopen the connection"
         );
-        for (name, (source, digest)) in &self.resources {
-            ensure!(
-                hash_file(source)? == *digest,
-                "resource {name} changed; reopen the connection"
-            );
-        }
         if let Some(cache) = &self.cache {
             if let Some(mut value) = cache.cached_evaluation(r)? {
+                // A miss validates the private staged files. A hit has no such copy.
+                ensure!(
+                    hash_file(&self.model)? == self.model_digest,
+                    "model changed; reopen the connection"
+                );
+                for (name, (source, digest)) in &self.resources {
+                    if source != &self.model {
+                        ensure!(
+                            hash_file(source)? == *digest,
+                            "resource {name} changed; reopen the connection"
+                        );
+                    }
+                }
                 self.verified(r, &value)?;
                 value
                     .metadata
@@ -271,7 +283,7 @@ impl BatchSolver {
         let start = Instant::now();
         let model_name = match profile.driver {
             Driver::Generic => "model.bin",
-            Driver::ComsolBatch { .. } => "model.mph",
+            Driver::ComsolBatch { .. } | Driver::ComsolMethod { .. } => "model.mph",
             Driver::MapdlBatch => "model.dat",
         };
         let model = dir.join(model_name);
@@ -282,7 +294,13 @@ impl BatchSolver {
         );
         for (name, (source, digest)) in &self.resources {
             let dest = dir.join(name);
-            fs::copy(source, &dest)?;
+            // A legacy generic profile may also declare its primary MPH as a named
+            // resource. Both names refer to a private copy, never to the user's model.
+            if profile.discard_input && source == &self.model {
+                fs::hard_link(&model, &dest).or_else(|_| fs::copy(&model, &dest).map(|_| ()))?;
+            } else {
+                fs::copy(source, &dest)?;
+            }
             ensure!(
                 hash_file(&dest)? == *digest,
                 "resource {name} changed while copying"
@@ -306,13 +324,18 @@ impl BatchSolver {
         }
         let driver_args: Vec<String> = match &profile.driver {
             Driver::Generic => vec![],
-            Driver::ComsolBatch { study } => vec![
+            Driver::ComsolBatch { study: tag } | Driver::ComsolMethod { tag } => vec![
                 "-inputfile".into(),
                 model_name.into(),
                 "-outputfile".into(),
                 "solved.mph".into(),
-                "-study".into(),
-                study.clone(),
+                if matches!(profile.driver, Driver::ComsolMethod { .. }) {
+                    "-methodcall"
+                } else {
+                    "-study"
+                }
+                .into(),
+                tag.clone(),
                 "-pname".into(),
                 r.parameters.keys().cloned().collect::<Vec<_>>().join(","),
                 "-plist".into(),
@@ -350,10 +373,27 @@ impl BatchSolver {
         fs::write(
             dir.join("launch.json"),
             serde_json::to_vec_pretty(
-                &serde_json::json!({"executable":self.executable,"arguments":args,"timeout_ms":limit.as_millis(),"identity":self.identity}),
+                &serde_json::json!({"executable":self.executable,"arguments":args,"cwd":dir,"timeout_ms":limit.as_millis(),"identity":self.identity}),
             )?,
         )?;
         let mut command = Command::new(&self.executable);
+        #[cfg(windows)]
+        if matches!(
+            profile.driver,
+            Driver::ComsolBatch { .. } | Driver::ComsolMethod { .. }
+        ) {
+            let bin = self
+                .executable
+                .parent()
+                .context("missing COMSOL installation directory")?;
+            let inherited = std::env::var_os("PATH").unwrap_or_default();
+            command.env(
+                "PATH",
+                std::env::join_paths(
+                    std::iter::once(bin.to_owned()).chain(std::env::split_paths(&inherited)),
+                )?,
+            );
+        }
         command
             .current_dir(dir)
             .args(&args)
@@ -395,7 +435,7 @@ impl BatchSolver {
             &profile.output_format,
             &profile.outputs,
         )?;
-        let value = EvaluationResult {
+        let mut value = EvaluationResult {
             inputs: r.parameters.clone(),
             outputs: wire.outputs,
             status: wire.status,
@@ -416,6 +456,22 @@ impl BatchSolver {
             ]),
         };
         self.verified(r, &value)?;
+        if profile.discard_input {
+            let aliases = self
+                .resources
+                .iter()
+                .filter(|(_, (source, _))| source == &self.model)
+                .map(|(name, _)| dir.join(name));
+            for path in std::iter::once(model).chain(aliases) {
+                if let Err(e) = fs::remove_file(&path) {
+                    if e.kind() != io::ErrorKind::NotFound {
+                        value
+                            .diagnostics
+                            .push(format!("could not remove {}: {e}", path.display()));
+                    }
+                }
+            }
+        }
         Ok(value)
     }
 }

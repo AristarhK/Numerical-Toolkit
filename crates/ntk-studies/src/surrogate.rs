@@ -1,0 +1,146 @@
+use super::*;
+use ntk_surrogate::{
+    hierarchy::{Hierarchy, Options},
+    Sample,
+};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Job {
+    samples: Vec<Sample>,
+    #[serde(default)]
+    low: Vec<Sample>,
+    queries: Vec<Vec<f64>>,
+    #[serde(default)]
+    calibration: Vec<Sample>,
+    #[serde(default)]
+    options: Options,
+    #[serde(default)]
+    active: Option<Active>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Active {
+    /// Ordered coordinates matching the named profile inputs.
+    parameters: Vec<String>,
+    quantity: String,
+    candidates: Vec<Vec<f64>>,
+    target_rmse: f64,
+    max_new_evaluations: usize,
+}
+impl Job {
+    pub fn run(
+        &self,
+        workspace: &Path,
+        profile: Option<&Path>,
+        cancel: Arc<AtomicBool>,
+    ) -> Result<(Value, bool)> {
+        let check = || {
+            ensure!(!cancel.load(Ordering::Relaxed), "study cancelled");
+            Ok(())
+        };
+        let mut rows = self.samples.clone();
+        let dim = rows.first().context("missing samples")?.point.len();
+        let valid = |x: &[f64]| x.len() == dim && x.iter().all(|v| v.is_finite());
+        ensure!(
+            !self.queries.is_empty() && self.queries.iter().all(|x| valid(x)),
+            "invalid queries"
+        );
+        ensure!(
+            self.low
+                .iter()
+                .chain(&self.calibration)
+                .all(|s| valid(&s.point) && s.value.is_finite()),
+            "invalid low or calibration observations"
+        );
+        let mut solver = None;
+        if let Some(a) = &self.active {
+            ensure!(
+                a.target_rmse.is_finite()
+                    && a.target_rmse >= 0.0
+                    && a.parameters.len() == dim
+                    && a.candidates.iter().all(|x| valid(x)),
+                "invalid active design"
+            );
+            ensure!(
+                self.calibration
+                    .iter()
+                    .all(|s| !a.candidates.contains(&s.point)),
+                "calibration overlaps active candidate pool"
+            );
+            let s = BatchSolver::open(
+                profile.context("active learning requires a profile")?,
+                workspace,
+                cancel.clone(),
+            )?;
+            ensure!(
+                a.parameters
+                    .iter()
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .into_iter()
+                    .eq(s.profile().inputs.keys())
+                    && s.profile().inputs.len() == dim
+                    && s.profile().outputs.contains_key(&a.quantity),
+                "coordinate names or quantity differ from profile"
+            );
+            solver = Some(s);
+        }
+        let mut evaluations = vec![];
+        loop {
+            let model = Hierarchy::fit(&rows, &self.low, &self.options, check)?;
+            let radius = model.radius(&rows, &self.calibration, 0.95)?;
+            let mut reason = "fit_complete";
+            let mut complete = true;
+            if let Some(a) = &self.active {
+                if model.cv_rmse <= a.target_rmse {
+                    reason = "cv_target";
+                } else if evaluations.len() >= a.max_new_evaluations {
+                    reason = "budget";
+                    complete = false;
+                } else {
+                    let mut best = None;
+                    for x in &a.candidates {
+                        check()?;
+                        if rows.iter().any(|s| s.point == *x) {
+                            continue;
+                        }
+                        let uncertainty = model.predict(x)?.std_dev;
+                        if best.is_none_or(|(_, v)| uncertainty > v) {
+                            best = Some((x, uncertainty));
+                        }
+                    }
+                    if let Some((point, _)) = best {
+                        let solver = solver.as_mut().context("missing solver")?;
+                        let mut request = solver.request(
+                            a.parameters
+                                .iter()
+                                .cloned()
+                                .zip(point.iter().copied())
+                                .collect(),
+                        )?;
+                        request.requested_outputs = vec![a.quantity.clone()];
+                        let result = solver.evaluate(&request)?;
+                        rows.push(Sample {
+                            point: point.clone(),
+                            value: result.outputs[&a.quantity].value,
+                        });
+                        evaluations.push(result);
+                        continue;
+                    }
+                    reason = "candidates_exhausted";
+                    complete = false;
+                }
+            }
+            let predictions=self.queries.iter().map(|x|{
+                check()?;let p=model.predict(x)?;
+                Ok(json!({"mean":p.mean,"std_dev":p.std_dev,"calibrated_95":radius.map(|r|[p.mean-r,p.mean+r])}))
+            }).collect::<Result<Vec<_>>>()?;
+            return Ok((
+                json!({"kind":"ahgp","report":{"selected":model.selected,"scores":model.scores,
+                "skipped":model.skipped,"cv_rmse":model.cv_rmse,"calibration_count":self.calibration.len(),
+                "calibration_radius_95":radius,"predictions":predictions,"stop":reason,"new_evaluations":evaluations.len(),"evaluations":evaluations}}),
+                complete,
+            ));
+        }
+    }
+}

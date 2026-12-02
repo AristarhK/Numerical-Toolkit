@@ -1,5 +1,6 @@
 name: Portable release
 on:
+  pull_request:
   push:
     tags: ['v[0-9]*.[0-9]*.[0-9]*']
   workflow_dispatch:
@@ -18,7 +19,7 @@ permissions:
   contents: read
 concurrency:
   group: portable-${{ inputs.tag || github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && inputs.publish == false && 'validate' || 'publish' }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   package:
     strategy:
@@ -43,10 +44,12 @@ jobs:
         shell: bash
         run: |
           cp scripts/smoke-portable.py "$RUNNER_TEMP/smoke-portable.py"
-          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
-          git checkout --detach "refs/tags/$RELEASE_TAG"
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+            git checkout --detach "refs/tags/$RELEASE_TAG"
+          fi
           version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([^"]*\)"/\1/p' Cargo.toml)
-          test "v$version" = "$RELEASE_TAG"
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then test "v$version" = "$RELEASE_TAG"; fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Linux runtime and build dependencies
         if: runner.os == 'Linux'
@@ -69,6 +72,9 @@ jobs:
         if: inputs.archive_ref == ''
         shell: bash
         run: rustup toolchain install stable --profile minimal
+      - name: Regression tests
+        if: inputs.archive_ref == ''
+        run: cargo test --workspace --locked
       - name: Build and package Linux
         if: inputs.archive_ref == '' && runner.os == 'Linux'
         run: bash scripts/package-portable.sh --output-dir dist
@@ -90,6 +96,15 @@ jobs:
           else
             tar xzf "ntk-$VERSION-$PLATFORM.tar.gz" -C extracted
           fi
+      - name: Compare SDK and CLI on packaged study examples
+        if: inputs.archive_ref == '' && hashFiles('scripts/verify-comsol-launch.py') != ''
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          kit="dist/extracted/NTK-Portable-$VERSION-$PLATFORM"
+          python -X utf8 scripts/validate-sdk.py --kit "$kit"
+          python -X utf8 scripts/verify-comsol-launch.py "$kit"
       - name: Linux portable runtime smoke test
         if: runner.os == 'Linux'
         run: xvfb-run -a python3 "$RUNNER_TEMP/smoke-portable.py" "dist/extracted/NTK-Portable-$VERSION-linux-x86_64" "$VERSION"
@@ -145,8 +160,9 @@ jobs:
         run: |
           cd dist
           sha256sum -c *.sha256
-          if ! gh release view "$RELEASE_TAG"; then
-            gh release create "$RELEASE_TAG" --verify-tag --generate-notes
+          if gh release view "$RELEASE_TAG"; then
+            # Recovery can add missing files, while existing assets stay protected.
+            gh release upload "$RELEASE_TAG" *.zip *.tar.gz *.sha256
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --generate-notes *.zip *.tar.gz *.sha256
           fi
-          # Refuse to silently replace assets on an existing release.
-          gh release upload "$RELEASE_TAG" *.zip *.tar.gz *.sha256

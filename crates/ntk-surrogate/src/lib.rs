@@ -1,7 +1,9 @@
-//! Dense Gaussian process regression with fixed hyperparameters and constant trend.
+//! Gaussian process regression, hierarchy selection and uncertainty calibration.
 #![forbid(unsafe_code)]
 pub mod bayes;
+pub mod covariance;
 use anyhow::{ensure, Context, Result};
+pub use covariance::Covariance;
 use nalgebra::{linalg::Cholesky, DMatrix, DVector, Dyn};
 use serde::{Deserialize, Serialize};
 
@@ -33,15 +35,6 @@ impl Kernel {
         ensure!(self.mean.is_none_or(f64::is_finite), "mean must be finite");
         Ok(())
     }
-    fn covariance(&self, a: &[f64], b: &[f64]) -> f64 {
-        let d: f64 = a
-            .iter()
-            .zip(b)
-            .zip(&self.length_scales)
-            .map(|((x, y), l)| ((x - y) / l).powi(2))
-            .sum();
-        self.signal_variance * (-0.5 * d).exp()
-    }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -54,92 +47,214 @@ pub struct Prediction {
     pub mean: f64,
     pub std_dev: f64,
 }
+#[derive(Default, Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Trend {
+    #[default]
+    Constant,
+    Linear,
+    Quadratic,
+}
+
+impl Trend {
+    fn basis(self, x: &[f64]) -> Vec<f64> {
+        let mut h = vec![1.0];
+        if matches!(self, Self::Linear | Self::Quadratic) {
+            h.extend_from_slice(x);
+        }
+        if matches!(self, Self::Quadratic) {
+            for (i, &v) in x.iter().enumerate() {
+                h.extend(x[i..].iter().map(|w| v * w));
+            }
+        }
+        h
+    }
+}
+struct Regression {
+    weights: DMatrix<f64>,
+    information: Cholesky<f64, Dyn>,
+    beta: DVector<f64>,
+}
 pub struct GaussianProcess {
     kernel: Kernel,
-    points: Vec<Vec<f64>>,
+    shape: Covariance,
+    trend: Trend,
+    samples: Vec<Sample>,
     factor: Cholesky<f64, Dyn>,
     alpha: DVector<f64>,
-    intercept: f64,
-    trend: Option<(DVector<f64>, f64)>,
+    regression: Option<Regression>,
+    nll: f64,
 }
 impl GaussianProcess {
     pub fn fit(samples: &[Sample], kernel: Kernel) -> Result<Self> {
+        Self::fit_with(samples, kernel, Covariance::Rbf, Trend::Constant)
+    }
+    pub fn fit_with(
+        samples: &[Sample],
+        kernel: Kernel,
+        shape: Covariance,
+        trend: Trend,
+    ) -> Result<Self> {
         kernel.validate()?;
+        shape.validate()?;
         ensure!(!samples.is_empty(), "empty training set");
-        let dim = kernel.length_scales.len();
-        ensure!(
-            samples.iter().all(|s| s.point.len() == dim
-                && s.value.is_finite()
-                && s.point.iter().all(|x| x.is_finite())),
-            "invalid training row or dimension"
-        );
+        for s in samples {
+            Self::check_sample(s, &kernel)?;
+        }
         if kernel.noise_variance == 0.0 {
             let mut locations = std::collections::BTreeSet::new();
             for s in samples {
-                let key = s
-                    .point
-                    .iter()
-                    .map(|&v| if v == 0.0 { 0 } else { v.to_bits() })
-                    .collect::<Vec<_>>();
-                ensure!(locations.insert(key), "duplicate noiseless training points");
+                ensure!(
+                    locations.insert(
+                        s.point
+                            .iter()
+                            .map(|&x| if x == 0.0 { 0 } else { x.to_bits() })
+                            .collect::<Vec<_>>()
+                    ),
+                    "duplicate noiseless training points"
+                );
             }
         }
         let n = samples.len();
         let k = DMatrix::from_fn(n, n, |i, j| {
-            kernel.covariance(&samples[i].point, &samples[j].point)
+            kernel.signal_variance
+                * shape.eval(&samples[i].point, &samples[j].point, &kernel.length_scales)
                 + if i == j { kernel.noise_variance } else { 0.0 }
         });
-        let factor = k.cholesky().context(
-            "singular covariance; check duplicate points, length scales and observation noise",
-        )?;
-        let y = DVector::from_iterator(n, samples.iter().map(|s| s.value));
-        let (intercept, trend) = if let Some(mu) = kernel.mean {
-            (mu, None)
-        } else {
-            let weights = factor.solve(&DVector::from_element(n, 1.0));
-            let denom = weights.sum();
-            ensure!(denom.is_finite() && denom > 0.0, "singular constant trend");
-            (weights.dot(&y) / denom, Some((weights, denom)))
-        };
-        let alpha = factor.solve(&y.add_scalar(-intercept));
+        ensure!(k.iter().all(|v| v.is_finite()), "nonfinite covariance");
+        let factor = k
+            .cholesky()
+            .context("singular covariance; check duplicate points, length scales and noise")?;
+        Self::from_factor(samples.to_owned(), kernel, shape, trend, factor)
+    }
+    fn check_sample(s: &Sample, k: &Kernel) -> Result<()> {
         ensure!(
-            intercept.is_finite() && alpha.iter().all(|x| x.is_finite()),
-            "nonfinite fit"
+            s.point.len() == k.length_scales.len()
+                && s.value.is_finite()
+                && s.point.iter().all(|v| v.is_finite()),
+            "invalid training row or dimension"
+        );
+        Ok(())
+    }
+    fn from_factor(
+        samples: Vec<Sample>,
+        kernel: Kernel,
+        shape: Covariance,
+        trend: Trend,
+        factor: Cholesky<f64, Dyn>,
+    ) -> Result<Self> {
+        let y = DVector::from_iterator(samples.len(), samples.iter().map(|s| s.value));
+        let (residual, regression) = if let Some(mu) = kernel.mean {
+            (y.add_scalar(-mu), None)
+        } else {
+            let rows: Vec<_> = samples.iter().map(|s| trend.basis(&s.point)).collect();
+            ensure!(
+                rows.len() >= rows[0].len(),
+                "insufficient samples for trend"
+            );
+            let h = DMatrix::from_fn(rows.len(), rows[0].len(), |i, j| rows[i][j]);
+            let weights = factor.solve(&h);
+            let information = (h.transpose() * &weights)
+                .cholesky()
+                .context("rank deficient mean basis")?;
+            let beta = information.solve(&(weights.transpose() * &y));
+            (
+                y - h * &beta,
+                Some(Regression {
+                    weights,
+                    information,
+                    beta,
+                }),
+            )
+        };
+        let alpha = factor.solve(&residual);
+        let nll = 0.5 * residual.dot(&alpha)
+            + factor
+                .l_dirty()
+                .diagonal()
+                .iter()
+                .map(|v| v.ln())
+                .sum::<f64>();
+        ensure!(
+            nll.is_finite() && alpha.iter().all(|v| v.is_finite()),
+            "ill-conditioned GP fit"
         );
         Ok(Self {
             kernel,
-            points: samples.iter().map(|s| s.point.clone()).collect(),
+            shape,
+            trend,
+            samples,
             factor,
             alpha,
-            intercept,
-            trend,
+            regression,
+            nll,
         })
     }
-    pub fn intercept(&self) -> f64 {
-        self.intercept
+    /// Profile negative log likelihood, excluding the constant n/2 log(2π).
+    pub fn negative_log_likelihood(&self) -> f64 {
+        self.nll
     }
-    /// Posterior standard deviation of the latent function (ordinary trend uncertainty included).
-    pub fn predict(&self, x: &[f64]) -> Result<Prediction> {
+    pub fn intercept(&self) -> f64 {
+        self.regression
+            .as_ref()
+            .map_or_else(|| self.kernel.mean.unwrap(), |r| r.beta[0])
+    }
+    fn cov(&self, a: &[f64], b: &[f64]) -> f64 {
+        self.kernel.signal_variance * self.shape.eval(a, b, &self.kernel.length_scales)
+    }
+    fn cross(&self, x: &[f64]) -> Result<DVector<f64>> {
         ensure!(
             x.len() == self.kernel.length_scales.len() && x.iter().all(|v| v.is_finite()),
             "invalid query or dimension"
         );
-        let k = DVector::from_iterator(
-            self.points.len(),
-            self.points.iter().map(|p| self.kernel.covariance(x, p)),
+        Ok(DVector::from_iterator(
+            self.samples.len(),
+            self.samples.iter().map(|s| self.cov(x, &s.point)),
+        ))
+    }
+    /// Extend the existing covariance factor at fixed hyperparameters and refit the mean.
+    pub fn appended(&self, s: Sample) -> Result<Self> {
+        Self::check_sample(&s, &self.kernel)?;
+        ensure!(
+            self.kernel.noise_variance > 0.0 || self.samples.iter().all(|r| r.point != s.point),
+            "duplicate noiseless training points"
         );
+        let n = self.samples.len();
+        let k = self.cross(&s.point)?;
+        let diag = self.cov(&s.point, &s.point) + self.kernel.noise_variance;
+        ensure!(
+            diag > k.dot(&self.factor.solve(&k)),
+            "singular covariance update"
+        );
+        let column = k.insert_row(n, diag);
+        let factor = self.factor.insert_column(n, column);
+        let mut samples = self.samples.clone();
+        samples.push(s);
+        Self::from_factor(
+            samples,
+            self.kernel.clone(),
+            self.shape.clone(),
+            self.trend,
+            factor,
+        )
+    }
+    /// Latent predictive variance includes uncertainty in the GLS trend.
+    pub fn predict(&self, x: &[f64]) -> Result<Prediction> {
+        let k = self.cross(x)?;
+        let prior = self.cov(x, x);
         let v = self.factor.solve(&k);
         let explained = k.dot(&v);
-        let trend = self
-            .trend
-            .as_ref()
-            .map_or(0.0, |(w, d)| (1.0 - w.dot(&k)).powi(2) / d);
-        let variance = self.kernel.signal_variance - explained + trend;
-        let tolerance = 64.0
-            * self.points.len() as f64
-            * f64::EPSILON
-            * self.kernel.signal_variance.max(explained.abs());
-        let mean = self.intercept + k.dot(&self.alpha);
+        let (mu, trend) = if let Some(r) = &self.regression {
+            let h = DVector::from_vec(self.trend.basis(x));
+            let delta = &h - r.weights.transpose() * &k;
+            (h.dot(&r.beta), delta.dot(&r.information.solve(&delta)))
+        } else {
+            (self.kernel.mean.unwrap(), 0.0)
+        };
+        let variance = prior - explained + trend;
+        let tolerance =
+            64.0 * self.samples.len() as f64 * f64::EPSILON * prior.max(explained.abs());
+        let mean = mu + k.dot(&self.alpha);
         ensure!(
             variance.is_finite() && variance >= -tolerance && mean.is_finite(),
             "ill-conditioned posterior"
@@ -150,3 +265,5 @@ impl GaussianProcess {
         })
     }
 }
+pub mod hierarchy;
+pub mod normalized;

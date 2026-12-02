@@ -446,3 +446,79 @@ fn advanced_design_rejects_mismatched_fidelities_and_insufficient_budget_before_
     assert!(!out.status.success() && String::from_utf8_lossy(&out.stderr).contains("budget"));
     assert_eq!(c.runs(), 0);
 }
+
+#[cfg(unix)]
+#[test]
+fn comsol_method_rebuilds_one_tuple_and_keeps_failed_evidence() {
+    let c = Case::new();
+    let profile: Value = serde_json::from_slice(
+        &fs::read(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/comsol/method-profile.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    c.script("printf 'status,converged,T\\nsucceeded,true,45\\n' > temperature.csv");
+    let mut profile = profile;
+    profile["executable"] = c.config()["executable"].clone();
+    profile["model"] = json!("heater.json");
+    c.set(&profile);
+    let mut solver = c.solver(flag());
+    let req = solver
+        .request(BTreeMap::from([
+            ("voltage".into(), 35.0),
+            ("width".into(), 0.8),
+        ]))
+        .unwrap();
+    let v = solver.evaluate(&req).unwrap();
+    let dir = Path::new(&v.metadata["run_dir"]);
+    let launch: Value =
+        serde_json::from_slice(&fs::read(dir.join("launch.json")).unwrap()).unwrap();
+    assert_eq!(
+        launch["arguments"],
+        json!([
+            "-inputfile",
+            "model.mph",
+            "-outputfile",
+            "solved.mph",
+            "-methodcall",
+            "ntkEvaluate",
+            "-pname",
+            "voltage,width",
+            "-plist",
+            "35[mV],0.8[mm]",
+            "-nosave"
+        ])
+    );
+    assert!(!dir.join("model.mph").exists());
+    assert!(c.dir.join("heater.json").exists());
+    assert_eq!(solver.evaluate(&req).unwrap().metadata["cache"], "hit");
+    c.script("printf 'status,converged,T\\nsucceeded,false,45\\n' > temperature.csv");
+    let mut solver = c.solver(flag());
+    let req = solver
+        .request(BTreeMap::from([
+            ("voltage".into(), 35.0),
+            ("width".into(), 0.8),
+        ]))
+        .unwrap();
+    assert!(solver.evaluate(&req).is_err());
+    assert!(fs::read_dir(c.dir.join("runs")).unwrap().any(|d| d
+        .unwrap()
+        .path()
+        .join("model.mph")
+        .is_file()));
+}
+#[cfg(unix)]
+#[test]
+fn quantitative_evidence_required_before_caching() {
+    let c = Case::new();
+    for (residual, accepted) in [("null", false), ("0.3", false), ("0.0001", true)] {
+        c.script(&format!("printf '%s' '{{\"status\":\"succeeded\",\"convergence\":{{\"converged\":true,\"residual\":{residual}}},\"outputs\":{{\"T\":{{\"value\":12,\"unit\":\"degC\"}}}}}}' > result.json"));
+        let mut profile = c.config();
+        profile["residual_limit"] = json!(0.001);
+        c.set(&profile);
+        let mut solver = c.solver(flag());
+        let r = solver.request(params()).unwrap();
+        assert_eq!(solver.evaluate(&r).is_ok(), accepted);
+    }
+}
