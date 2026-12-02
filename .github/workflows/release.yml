@@ -1,0 +1,130 @@
+name: Portable release
+on:
+  push:
+    tags: ['v[0-9]*.[0-9]*.[0-9]*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag to publish (for example v1.0.0)'
+        required: true
+      archive_ref:
+        description: 'Recovery only: Git ref containing existing portable archives; blank builds from source'
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: portable-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+            extension: tar.gz
+          - os: windows-2022
+            platform: windows-x64
+            extension: zip
+    runs-on: ${{ matrix.os }}
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      ARCHIVE_REF: ${{ inputs.archive_ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Keep validation script and check out the exact release tag
+        shell: bash
+        run: |
+          cp scripts/smoke-portable.py "$RUNNER_TEMP/smoke-portable.py"
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          git checkout --detach "refs/tags/$RELEASE_TAG"
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([^"]*\)"/\1/p' Cargo.toml)
+          test "v$version" = "$RELEASE_TAG"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Linux runtime and build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libx11-dev libxi-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libegl1-mesa-dev xvfb xauth x11-utils
+      - name: Restore original archives for release recovery
+        if: inputs.archive_ref != ''
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          EXTENSION: ${{ matrix.extension }}
+        run: |
+          mkdir -p dist
+          git check-ref-format --branch "$ARCHIVE_REF"
+          archive="ntk-$VERSION-$PLATFORM.$EXTENSION"
+          git show "$ARCHIVE_REF:portable/$archive" > "dist/$archive"
+          git show "$ARCHIVE_REF:portable/$archive.sha256" > "dist/$archive.sha256"
+      - name: Activate stable Rust for source builds
+        if: inputs.archive_ref == ''
+        shell: bash
+        run: rustup toolchain install stable --profile minimal
+      - name: Build and package Linux
+        if: inputs.archive_ref == '' && runner.os == 'Linux'
+        run: bash scripts/package-portable.sh --output-dir dist
+      - name: Build and package Windows (static MSVC runtime)
+        if: inputs.archive_ref == '' && runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/package-portable.ps1 -OutputDir dist
+      - name: Verify SHA-256 and extract the published archive
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          EXTENSION: ${{ matrix.extension }}
+        run: |
+          cd dist
+          sha256sum -c "ntk-$VERSION-$PLATFORM.$EXTENSION.sha256"
+          mkdir extracted
+          if [[ "$EXTENSION" == zip ]]; then
+            unzip -q "ntk-$VERSION-$PLATFORM.zip" -d extracted
+          else
+            tar xzf "ntk-$VERSION-$PLATFORM.tar.gz" -C extracted
+          fi
+      - name: Linux portable runtime smoke test
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python3 "$RUNNER_TEMP/smoke-portable.py" "dist/extracted/NTK-Portable-$VERSION-linux-x86_64" "$VERSION"
+      - name: Windows portable runtime smoke test
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python "$env:RUNNER_TEMP/smoke-portable.py" "dist/extracted/NTK-Portable-$env:VERSION-windows-x64" "$env:VERSION"
+          if ($LASTEXITCODE -ne 0) { throw 'Portable smoke test failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portable-${{ matrix.platform }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.sha256
+          if-no-files-found: error
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: portable-*
+          merge-multiple: true
+          path: dist
+      - name: Publish only after both native smoke tests pass
+        shell: bash
+        run: |
+          cd dist
+          sha256sum -c *.sha256
+          if ! gh release view "$RELEASE_TAG"; then
+            gh release create "$RELEASE_TAG" --verify-tag --generate-notes
+          fi
+          # Refuse to silently replace assets on an existing release.
+          gh release upload "$RELEASE_TAG" *.zip *.tar.gz *.sha256

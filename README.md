@@ -13,6 +13,20 @@ NTK подбирает параметры инженерных моделей, �
 
 ## Запуск из портативной сборки
 
+Готовые приложения версии **1.0.0** (Rust и Python для запуска не нужны):
+
+| Платформа | Скачать | SHA-256 |
+|---|---|---|
+| Windows x64 | [ntk-1.0.0-windows-x64.zip](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-windows-x64.zip) | [Контрольная сумма](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-windows-x64.zip.sha256) |
+| Linux x86_64 | [ntk-1.0.0-linux-x86_64.tar.gz](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-linux-x86_64.tar.gz) | [Контрольная сумма](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-linux-x86_64.tar.gz.sha256) |
+
+Скачайте архив, распакуйте **весь каталог** и запустите `ntk.exe` в Windows
+или `./ntk` в Linux. Windows требует x64 и рабочего драйвера OpenGL;
+Linux — glibc и графического сеанса (подробности ниже).
+Python нужен только для необязательных примеров Python SDK.
+[Все версии и файлы релизов](https://github.com/AristarhK/Numerical-Toolkit/releases).
+
+
 Распакуйте архив своей платформы в доступный для записи каталог. В Windows запустите `ntk.exe`, в Linux — `./ntk` в графическом сеансе. Для отдельной рабочей области укажите каталог данных при запуске. Пример для Linux и Windows PowerShell соответственно:
 
 ```sh
