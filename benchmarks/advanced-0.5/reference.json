@@ -1,0 +1,77 @@
+{
+  "version": "ntk-cli 0.5.0",
+  "scipy": "1.17.0",
+  "gp": {
+    "ordinary": {
+      "max_mean_error": 1.7763568394002505e-15,
+      "max_std_dev_error": 1.5543122344752192e-15
+    },
+    "fixed": {
+      "max_mean_error": 1.7763568394002505e-15,
+      "max_std_dev_error": 1.5543122344752192e-15
+    }
+  },
+  "bayesian": {
+    "best": {
+      "point": [
+        59.99999999999999
+      ],
+      "value": 379.99999999999994
+    },
+    "evaluations": 9,
+    "max_ei_difference": 0.0
+  },
+  "multi_fidelity": {
+    "low_evaluations": 34,
+    "high_evaluations": 6,
+    "best": {
+      "point": [
+        61.0
+      ],
+      "value": 379.9
+    }
+  },
+  "morris": {
+    "R1": {
+      "mu": 0.004590898714896466,
+      "mu_star": 0.004590898714896466,
+      "sigma": 0.0015050152436532336
+    },
+    "R2": {
+      "mu": 0.0019732212880797023,
+      "mu_star": 0.0019732212880797023,
+      "sigma": 0.0007119935709889108
+    }
+  },
+  "sobol-indices": {
+    "R1": {
+      "first_order": 0.8054755762380517,
+      "total_order": 0.784591794368504
+    },
+    "R2": {
+      "first_order": 0.21540820563149599,
+      "total_order": 0.19452442376194853
+    }
+  },
+  "sobol_reference": {
+    "base_points": 64,
+    "analytical_indices": {
+      "R1": 0.8,
+      "R2": 0.2
+    }
+  },
+  "quadrature": {
+    "simpson": 2.6666666666666674,
+    "reference": 2.6666666666666665
+  },
+  "ngspice": {
+    "evaluations": 16,
+    "best": {
+      "point": [
+        1000.0
+      ],
+      "value": 0.025
+    },
+    "reference_ohms": 1000
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "multi_fidelity_optimize",
+  "quantity": "T",
+  "bounds": {
+    "P": [
+      1,
+      100
+    ]
+  },
+  "options": {
+    "goal": "maximize",
+    "initial": 3,
+    "evaluations": 6,
+    "candidates": 34,
+    "length_scale": 0.3
+  },
+  "low_profile": "../peak-low/profile.json",
+  "rho": 1,
+  "workers": 2
+}

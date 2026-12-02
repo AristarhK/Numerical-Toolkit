@@ -28,8 +28,30 @@ macro_rules! preset {
     };
 }
 const PEAK: Option<&str> = Some("adapters/generic/peak/profile.json");
+const LOADS: Option<&str> = Some("adapters/generic/two-loads/profile.json");
 const PRESETS: &[Preset] = &[
     preset!("Интерполяция", "Interpolation", "interpolate", None),
+    preset!(
+        "Гауссовский процесс / кригинг",
+        "Gaussian process / Kriging",
+        "kriging",
+        None
+    ),
+    preset!(
+        "Байесовская оптимизация",
+        "Bayesian optimization",
+        "bayesian",
+        PEAK
+    ),
+    preset!(
+        "Два уровня точности",
+        "Multi-fidelity optimization",
+        "multi-fidelity",
+        PEAK
+    ),
+    preset!("Эффекты Морриса", "Morris effects", "morris", LOADS),
+    preset!("Индексы Соболя", "Sobol indices", "sobol-indices", LOADS),
+    preset!("Интегрирование", "Numerical integration", "integrate", None),
     preset!(
         "Одномерная оптимизация",
         "Scalar optimization",
@@ -162,10 +184,7 @@ impl Studies {
                             .desired_rows(5),
                     );
                 });
-            ui.label(t(
-                "Профиль решателя для оптимизации и свипов",
-                "Solver profile for optimization and sweeps",
-            ));
+            ui.label(t("Профиль внешнего решателя", "External solver profile"));
             ui.add(egui::TextEdit::singleline(&mut self.profile).desired_width(f32::INFINITY));
             if ui
                 .button(t("Выполнить исследование", "Run study"))
@@ -200,7 +219,13 @@ impl Studies {
                 obj.remove("study");
                 obj.remove("history");
             }
-            for key in ["samples", "values", "queries", "slopes"] {
+            if let Some(low) = summary
+                .get_mut("low_fidelity")
+                .and_then(Value::as_object_mut)
+            {
+                low.remove("samples");
+            }
+            for key in ["samples", "values", "queries", "slopes", "predictions"] {
                 if let Some(rows) = summary.get_mut(key).and_then(Value::as_array_mut) {
                     if rows.len() > 20 {
                         rows.truncate(20);

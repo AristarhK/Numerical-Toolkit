@@ -412,3 +412,37 @@ fn scientific_table_preserves_precision_and_rejects_unsuccessful_rows() {
         }
     }
 }
+
+#[test]
+fn advanced_design_rejects_mismatched_fidelities_and_insufficient_budget_before_launch() {
+    let c = Case::new();
+    let mut lower = c.config();
+    lower["inputs"] = json!({"P":"W"});
+    fs::write(c.dir.join("low.json"), serde_json::to_vec(&lower).unwrap()).unwrap();
+    let study = |job: Value| {
+        fs::write(c.dir.join("study.json"), serde_json::to_vec(&job).unwrap()).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_ntk-cli"))
+            .current_dir(&c.dir)
+            .args([
+                "study",
+                "--job",
+                "study.json",
+                "--profile",
+                "connection.json",
+            ])
+            .output()
+            .unwrap()
+    };
+    let out = study(
+        json!({"kind":"multi_fidelity_optimize","bounds":{"P":[1,100]},"quantity":"T","low_profile":"low.json","rho":1,"options":{"initial":2,"evaluations":3,"candidates":4,"length_scale":0.3}}),
+    );
+    assert!(
+        !out.status.success() && String::from_utf8_lossy(&out.stderr).contains("matching inputs")
+    );
+    assert_eq!(c.runs(), 0);
+    let out = study(
+        json!({"kind":"sobol_indices","bounds":{"P":[1,100]},"quantity":"T","base_points":16,"max_evaluations":47}),
+    );
+    assert!(!out.status.success() && String::from_utf8_lossy(&out.stderr).contains("budget"));
+    assert_eq!(c.runs(), 0);
+}

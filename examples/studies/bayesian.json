@@ -1,0 +1,17 @@
+{
+  "kind": "bayesian_optimize",
+  "quantity": "T",
+  "bounds": {
+    "P": [
+      1,
+      100
+    ]
+  },
+  "options": {
+    "goal": "maximize",
+    "initial": 3,
+    "evaluations": 9,
+    "candidates": 100,
+    "length_scale": 0.3
+  }
+}

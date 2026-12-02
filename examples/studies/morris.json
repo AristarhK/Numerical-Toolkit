@@ -1,0 +1,19 @@
+{
+  "kind": "morris",
+  "quantity": "W",
+  "bounds": {
+    "R1": [
+      400,
+      900
+    ],
+    "R2": [
+      800,
+      1800
+    ]
+  },
+  "trajectories": 6,
+  "levels": 6,
+  "seed": 42,
+  "workers": 2,
+  "max_evaluations": 18
+}

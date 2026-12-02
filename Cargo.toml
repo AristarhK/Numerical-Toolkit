@@ -1,6 +1,9 @@
 [workspace]
 members = [
     "crates/ntk-core",
+    "crates/ntk-surrogate",
+    "crates/ntk-sensitivity",
+    "crates/ntk-integration",
     "crates/ntk-optimize",
     "crates/ntk-sampling",
     "crates/ntk-interpolation",
@@ -16,12 +19,16 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 rust-version = "1.89"
 publish = false
 
 [workspace.dependencies]
+libm = "0.2"
+ntk-surrogate = { path = "crates/ntk-surrogate" }
+ntk-sensitivity = { path = "crates/ntk-sensitivity" }
+ntk-integration = { path = "crates/ntk-integration" }
 ntk-studies = { path = "crates/ntk-studies" }
 rayon = "1.11"
 rand = "0.8"

@@ -1,5 +1,6 @@
 //! Run numerical studies using tabulated data or a configured batch connection.
 #![forbid(unsafe_code)]
+mod advanced;
 use anyhow::{ensure, Context, Result};
 use ntk_adapters::batch::BatchSolver;
 use ntk_core::Solver;
@@ -10,7 +11,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
-    path::Path,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc, OnceLock,
@@ -20,6 +21,47 @@ use std::{
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Study {
+    GaussianProcess {
+        samples: Vec<ntk_surrogate::Sample>,
+        kernel: ntk_surrogate::Kernel,
+        queries: Vec<Vec<f64>>,
+    },
+    BayesianOptimize {
+        bounds: BTreeMap<String, [f64; 2]>,
+        quantity: String,
+        options: ntk_surrogate::bayes::Options,
+    },
+    MultiFidelityOptimize {
+        bounds: BTreeMap<String, [f64; 2]>,
+        quantity: String,
+        options: ntk_surrogate::bayes::Options,
+        low_profile: PathBuf,
+        rho: f64,
+        #[serde(default = "one")]
+        workers: usize,
+    },
+    Morris {
+        bounds: BTreeMap<String, [f64; 2]>,
+        quantity: String,
+        trajectories: usize,
+        levels: usize,
+        seed: u64,
+        max_evaluations: usize,
+        #[serde(default = "one")]
+        workers: usize,
+    },
+    SobolIndices {
+        bounds: BTreeMap<String, [f64; 2]>,
+        quantity: String,
+        base_points: usize,
+        max_evaluations: usize,
+        #[serde(default = "one")]
+        workers: usize,
+    },
+    Integrate {
+        method: ntk_integration::Method,
+        nodes: Vec<[f64; 2]>,
+    },
     Optimize {
         method: Method,
         bounds: BTreeMap<String, [f64; 2]>,
@@ -192,6 +234,31 @@ fn run(
     cancel: Arc<AtomicBool>,
 ) -> Result<(Value, bool)> {
     let quantity = match &job {
+        Study::GaussianProcess {
+            samples,
+            kernel,
+            queries,
+        } => {
+            ensure!(!queries.is_empty(), "need at least one query");
+            let gp = ntk_surrogate::GaussianProcess::fit(samples, kernel.clone())?;
+            let predictions = queries
+                .iter()
+                .map(|x| {
+                    ensure!(!cancel.load(Ordering::Relaxed), "study cancelled");
+                    gp.predict(x)
+                })
+                .collect::<Result<Vec<_>>>()?;
+            return Ok((
+                json!({"kind":"gaussian_process","report":{"intercept":gp.intercept(),"predictions":predictions}}),
+                true,
+            ));
+        }
+        Study::Integrate { method, nodes } => {
+            return Ok((
+                json!({"kind":"integrate","report":{"method":method,"integral":ntk_integration::integrate(nodes,*method)?,"nodes":nodes.len()}}),
+                true,
+            ))
+        }
         Study::Interpolate {
             method,
             nodes,
@@ -240,7 +307,11 @@ fn run(
                 true,
             ));
         }
-        Study::Optimize { quantity, .. }
+        Study::BayesianOptimize { quantity, .. }
+        | Study::MultiFidelityOptimize { quantity, .. }
+        | Study::Morris { quantity, .. }
+        | Study::SobolIndices { quantity, .. }
+        | Study::Optimize { quantity, .. }
         | Study::Design { quantity, .. }
         | Study::Uniform { quantity, .. }
         | Study::Adaptive { quantity, .. } => quantity.clone(),
@@ -260,6 +331,86 @@ fn run(
         .clone();
     let names: Vec<_> = solver.profile().inputs.keys().cloned().collect();
     let (kind, report, complete) = match job {
+        Study::BayesianOptimize {
+            bounds, options, ..
+        } => {
+            let mut experiment =
+                advanced::Experiment::new(&mut solver, &connection, &quantity, &bounds)?;
+            (
+                "bayesian_optimize",
+                experiment.optimize(options, None)?,
+                true,
+            )
+        }
+        Study::MultiFidelityOptimize {
+            bounds,
+            options,
+            low_profile,
+            rho,
+            workers,
+            ..
+        } => {
+            let mut experiment =
+                advanced::Experiment::new(&mut solver, &connection, &quantity, &bounds)?;
+            (
+                "multi_fidelity_optimize",
+                experiment.optimize(options, Some((&low_profile, rho, workers)))?,
+                true,
+            )
+        }
+        Study::Morris {
+            bounds,
+            trajectories,
+            levels,
+            seed,
+            max_evaluations,
+            workers,
+            ..
+        } => {
+            let mut experiment =
+                advanced::Experiment::new(&mut solver, &connection, &quantity, &bounds)?;
+            let plan = ntk_sensitivity::Morris::new(
+                &experiment.bounds,
+                trajectories,
+                levels,
+                seed,
+                max_evaluations,
+            )?;
+            let (samples, values) = experiment.measure(plan.points(), workers)?;
+            let effects = experiment
+                .names
+                .iter()
+                .zip(plan.analyze(&values)?)
+                .collect::<BTreeMap<_, _>>();
+            (
+                "morris",
+                json!({"effects":effects,"evaluations":samples.len(),"samples":samples}),
+                true,
+            )
+        }
+        Study::SobolIndices {
+            bounds,
+            base_points,
+            max_evaluations,
+            workers,
+            ..
+        } => {
+            let mut experiment =
+                advanced::Experiment::new(&mut solver, &connection, &quantity, &bounds)?;
+            let plan =
+                ntk_sensitivity::Sobol::new(&experiment.bounds, base_points, max_evaluations)?;
+            let (samples, values) = experiment.measure(plan.points(), workers)?;
+            let indices = experiment
+                .names
+                .iter()
+                .zip(plan.analyze(&values)?)
+                .collect::<BTreeMap<_, _>>();
+            (
+                "sobol_indices",
+                json!({"indices":indices,"evaluations":samples.len(),"samples":samples}),
+                true,
+            )
+        }
         Study::Optimize {
             method,
             bounds,

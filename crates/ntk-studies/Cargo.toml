@@ -16,3 +16,6 @@ ntk-convergence.workspace = true
 ntk-interpolation.workspace = true
 ntk-sampling.workspace = true
 rayon.workspace = true
+ntk-surrogate.workspace = true
+ntk-sensitivity.workspace = true
+ntk-integration.workspace = true

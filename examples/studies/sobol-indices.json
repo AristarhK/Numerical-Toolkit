@@ -1,0 +1,17 @@
+{
+  "kind": "sobol_indices",
+  "quantity": "W",
+  "bounds": {
+    "R1": [
+      400,
+      900
+    ],
+    "R2": [
+      800,
+      1800
+    ]
+  },
+  "base_points": 64,
+  "workers": 3,
+  "max_evaluations": 256
+}

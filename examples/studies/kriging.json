@@ -1,0 +1,47 @@
+{
+  "kind": "gaussian_process",
+  "samples": [
+    {
+      "point": [
+        0
+      ],
+      "value": 1
+    },
+    {
+      "point": [
+        1
+      ],
+      "value": 2
+    },
+    {
+      "point": [
+        2
+      ],
+      "value": 1.5
+    }
+  ],
+  "kernel": {
+    "length_scales": [
+      0.7
+    ],
+    "signal_variance": 1,
+    "noise_variance": 0
+  },
+  "queries": [
+    [
+      0
+    ],
+    [
+      0.5
+    ],
+    [
+      1
+    ],
+    [
+      1.5
+    ],
+    [
+      2
+    ]
+  ]
+}
