@@ -1,0 +1,17 @@
+{
+  "kind": "operating_point",
+  "input": "P",
+  "output": "T",
+  "input_unit": "kW",
+  "output_unit": "degC",
+  "bounds": [
+    1,
+    100
+  ],
+  "target": 500,
+  "tolerance": 0.01,
+  "x_tolerance": 1e-08,
+  "budget": 24,
+  "checkpoint": "experiments/heater-target.json",
+  "acquisition": "cost_aware"
+}

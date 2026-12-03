@@ -253,3 +253,4 @@ pub fn bounded<F: FnMut(&[f64]) -> Result<f64>>(
     };
     Ok(s.report(method, stop))
 }
+pub mod pareto;

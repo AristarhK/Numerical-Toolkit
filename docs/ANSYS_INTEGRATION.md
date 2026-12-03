@@ -1,10 +1,10 @@
 # ANSYS MAPDL Batch
 
-Профиль `adapters/ansys/profile.json` задаёт запуск ANSYS Mechanical APDL. В комплекте есть арифметический APDL-пример `exchange.dat` для проверки обмена. При 47,5 кВт его контрольное значение составляет 499,75 °C.
+The `adapters/ansys/profile.json` template launches ANSYS Mechanical APDL. Its example deck `exchange.dat` uses an analytical expression for exchange verification, giving 499.75 °C at 47.5 kW.
 
-1. В копии профиля укажите исполняемый файл и версию установленного MAPDL. Для своего расчёта замените `model` путём к APDL-файлу UTF-8. В `resources` перечислите геометрию, сетку и включаемые файлы, доступные модели по локальным именам.
-2. Обозначьте передаваемый параметр как `{{param:P}}`. NTK запишет подставленные числа в отдельный `input.dat` и вызовет MAPDL с аргументами `-b -i input.dat -o mapdl.log -j ntk`. Систему единиц APDL согласуйте с `inputs` и `outputs` профиля.
-3. В инженерной модели выполните решение и постобработку. Экспортируйте статус, фактический признак сходимости и скаляр. Для комплектного профиля нужны `temperature.csv` и столбцы `status,converged,temperature_degC`. Образец показывает запись через `*CFOPEN` и `*VWRITE`; в нём используется только заданная формула.
-4. Запустите `ntk-cli solver evaluate --profile ПУТЬ --parameters '{"P":47.5}'`. Сверьте выход с расчётом напрямую в MAPDL. Проверьте сценарий отказа и журналы `mapdl.log`, `stdout.log`, `stderr.log` в каталоге запуска.
+1. Copy the profile, set the installed MAPDL executable and revision, and choose a UTF-8 APDL deck as `model`. List geometry, mesh and included files in `resources` under the local filenames the deck expects.
+2. Use placeholders such as `{{param:P}}`. NTK renders `input.dat` and runs MAPDL with `-b -i input.dat -o mapdl.log -j ntk`. Match the APDL unit system to the profile's declared inputs and outputs.
+3. In an engineering deck, solve, postprocess and export the measured scalar with genuine status and convergence. The template expects `temperature.csv` with `status,converged,temperature_degC`. The supplied deck demonstrates `*CFOPEN` and `*VWRITE`.
+4. Run `ntk-cli solver evaluate --profile PROFILE --parameters '{"P":47.5}'` in a POSIX shell and compare it with a direct MAPDL calculation. Test a failure and inspect `mapdl.log`, `stdout.log` and `stderr.log` in the run directory.
 
-Выполнена автоматическая проверка генерации входного файла, аргументов и разбора таблицы с использованием тестового процесса. Верификация с лицензированным MAPDL и конечными элементами остаётся открытой. Подключения Mechanical и Workbench требуют собственных адаптеров.
+Automated tests cover input generation, arguments and table parsing with a test process. Physical validation needs a licensed installation and finite-element model. Mechanical and Workbench use different integration mechanisms.

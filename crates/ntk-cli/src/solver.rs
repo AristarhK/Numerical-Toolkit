@@ -257,24 +257,6 @@ fn sample(model: &Path, request: &Path, output: &Path) -> Result<()> {
     println!("{diagnostic}: {name} = {value} {unit}");
     Ok(())
 }
-/// Keep the OS lock until the caller has saved its last checkpoint. The sidecar
-/// remains on disk so other processes always lock the same file, even after a crash.
-pub(super) fn lock_state(path: &Path) -> Result<fs::File> {
-    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
-        fs::create_dir_all(parent)?;
-    }
-    let mut name = path.as_os_str().to_owned();
-    name.push(".lock");
-    let file = fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(name)?;
-    file.try_lock()
-        .with_context(|| format!("checkpoint busy: {}", path.display()))?;
-    Ok(file)
-}
 pub fn dispatch(command: SolverCommand) -> Result<()> {
     if let SolverCommand::Sample {
         model,
@@ -286,9 +268,9 @@ pub fn dispatch(command: SolverCommand) -> Result<()> {
     }
     let _lock = match &command {
         SolverCommand::Run { state, .. } | SolverCommand::Resume { state, .. } => {
-            Some(lock_state(state)?)
+            Some(ntk_runtime::lock_state(state)?)
         }
-        SolverCommand::Queue { checkpoint, .. } => Some(lock_state(checkpoint)?),
+        SolverCommand::Queue { checkpoint, .. } => Some(ntk_runtime::lock_state(checkpoint)?),
         _ => None,
     };
     let cancel = Arc::new(AtomicBool::new(false));

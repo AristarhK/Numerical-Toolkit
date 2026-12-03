@@ -108,3 +108,20 @@ fn cheap_bias_is_corrected_and_cancellation_propagates() -> Result<()> {
     assert!(bayes::search(&g, &o, None, |_| anyhow::bail!("failed solver"), || Ok(())).is_err());
     Ok(())
 }
+
+#[test]
+fn target_improvement_matches_normal_integral() {
+    use ntk_surrogate::bayes::target_improvement;
+    for mean in [-2.0_f64, 0., 1.5] {
+        let expected = (0..20000)
+            .map(|i| {
+                let x = -1. + (i as f64 + 0.5) / 10000.;
+                (1. - x.abs()) * (-0.5 * (x - mean).powi(2)).exp()
+                    / (2. * std::f64::consts::PI).sqrt()
+                    / 10000.
+            })
+            .sum::<f64>();
+        assert!((target_improvement(mean, 1., 0., 1.) - expected).abs() < 1e-8);
+    }
+    assert_eq!(target_improvement(2., 0., 2., 1.), 1.);
+}

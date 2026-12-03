@@ -1,70 +1,50 @@
-# Численные методы NTK 0.1
+# Numerical methods NTK 0.1
 
-Методы версии 0.5, включая ожидаемое улучшение, поправку к дешёвой модели, статистики чувствительности и квадратуру, описаны в [руководстве](ADVANCED_TOOLKIT.md).
+Version 0.5 methods, including expected improvement, low-cost model adjustment, sensitivity statistics, and quadrature, are described in the [guide](ADVANCED_TOOLKIT.md).
 
-Для оптимизации, свипов, интерполяции и анализа сеточной сходимости см. [методы версии 0.4](NUMERICAL_ACCELERATION.md). Ниже описаны бисекция и Brent–Dekker для поиска корня.
+For optimization, sweeps, interpolation, and grid convergence analysis, see [version 0.4](NUMERICAL_ACCELERATION.md). Below are the bisection and Brent–Dekker for root search.
 
 
-## Общая постановка
+## Bracketing a root
 
-Найти `x*` такое, что `f(x*) = 0`, на исходной скобке `[a,b]`. Для обоих реализованных методов нужны конечные значения, `a < b` и противоположные знаки `f(a), f(b)` либо точный ноль на конце. Непрерывность `f` на скобке обеспечивает существование корня по теореме о промежуточном значении. Единственность требует дополнительных предпосылок, например строгой монотонности.
+For a continuous function, opposite endpoint signs on a finite interval `[a,b]` imply the existence of a root. Strict monotonicity also guarantees uniqueness. NTK requires finite input, ordered endpoints and a sign change or an exact endpoint root. It compares signs directly to avoid overflow. Both methods retain a measured bracket.
 
-Знак проверяется без умножения значений функции, чтобы избежать переполнения. Интерполяционные предложения должны оставаться пригодными для сохранения скобки; при ненадёжном шаге применяется бисекция.
+## Tolerances, budget and error bounds
 
-## Допуски и завершение
+The coordinate criterion is `width ≤ x_abs_tol + x_rel_tol × |x_best|`. The residual criterion is `|f(x)| ≤ f_abs_tol`. Either can end the root search. For the heater, coordinate tolerance is in kW and residual tolerance is in °C. All tolerances must be finite and nonnegative. At least one coordinate tolerance must be positive. With zero residual tolerance, only an exact computed zero satisfies the residual criterion. If the first endpoint already satisfies the residual criterion, no second evaluation or bracket error bound is necessary.
 
-`x_abs_tol` имеет единицы x, `x_rel_tol` безразмерен. Масштаб допуска по координате строится из абсолютной и относительной частей. `f_abs_tol` имеет единицы функции; в задаче нагревателя это °C для `T − 500`.
+A flat function can have a small residual far from a root. A bracket-based coordinate bound assumes continuity and reliable signs. For its midpoint the bound is half the width. For another reported point the safe bound is its distance to the more distant endpoint.
 
-В реализации остановка по координате проверяет `width ≤ x_abs_tol + x_rel_tol·|x_best|`; по невязке — `|f(x)| ≤ f_abs_tol`. Достаточно одного критерия. Допуски должны быть конечными и неотрицательными; хотя бы один допуск по x — положительным. Нулевой `f_abs_tol` разрешает завершение по невязке только при машинном нуле. Если уже первый конец удовлетворяет допуску по невязке, второй не вычисляется, скобочная оценка погрешности отсутствует.
+`max_evaluations` covers both endpoints and each accepted interior evaluation. Repeating `ask` for a pending point leaves the count unchanged. `max_iterations` limits interior steps. The runtime also tracks failed external attempts against its budget. Inspect the stop reason for exhaustion, cancellation or stagnation. Reject nonfinite solver values.
 
-Допуски по координате и невязке отвечают на разные вопросы. Малая невязка не гарантирует малую ошибку x при почти нулевой производной. Узкая скобка даёт пространственную оценку только при существовании корня внутри неё. В отчёте сохраняются причина остановки, невязка и доступная оценка по скобке.
+## Bisection
 
-`max_evaluations` учитывает вычисления обоих концов и внутренних точек; повторный `ask` ожидающей точки не расходует бюджет. `max_iterations` ограничивает внутренние шаги метода. Достижение бюджета или стагнация не должны выдаваться за достижение запрошенной точности. Числа NaN/Inf не принимаются как значения функции.
-
-На уровне runtime неуспешные вызовы внешнего решателя также расходуют общий бюджет автоматических попыток и сохраняются отдельно от принятых значений функции. Это предотвращает бесконечные повторы упавшего расчёта. Отчёт алгоритма считает только принятые значения; число неуспешных попыток доступно в состоянии эксперимента.
-
-`error_bound`, когда он доступен, относится к возвращённой точке внутри скобки. Для её середины радиус равен половине ширины; для произвольной точки, в том числе лучшего конца Brent, безопасная граница — расстояние до дальней границы. Не следует автоматически трактовать половину ширины как ошибку любого возвращённого приближения. Граница условна относительно непрерывности и смены знака, а не физической достоверности решателя.
-
-## Бисекция
-
-**Алгоритм.** Вычислить середину скобки, получить `f(m)` и оставить половину со сменой знака. Повторять до критерия остановки. Если середина совпала с концом в машинной арифметике, дальнейшее деление невозможно: это стагнация, если критерий точности ещё не выполнен.
-
-**Сходимость.** После `n` делений ширина исходной скобки `W` уменьшается до `W/2^n`. Для середины соответствующая погрешность не превосходит `W/2^(n+1)` при непрерывности. Сходимость линейная; производная не нужна.
-
-**Ограничения.** Чётная кратность корня обычно не даёт смены знака. Метод не обнаруживает все корни внутри скобки и может сужаться к разрыву. Малые координатные допуски упираются в разрешение `f64`.
-
-**Проверки.** `x² − 2`, `cos(x) − x`, корень на конце, функции с несколькими корнями, несменяющий знак кратный корень, разрыв, ошибочные границы, нечисловые значения, тесные скобки и исчерпание бюджета.
+Bisection evaluates the midpoint and retains a half interval whose endpoints have opposite signs. After n halvings the width is W/2ⁿ. When the midpoint rounds to an endpoint, the method reports stagnation unless a convergence criterion has already been reached. Even-multiplicity roots can lack a sign change. Discontinuities can produce a sign change without a root.
 
 ## Brent–Dekker
 
-**Алгоритм.** Поддерживать скобку и лучшее приближение, пробовать секущую или обратную квадратичную интерполяцию по пригодным предыдущим точкам. Если шаг не удовлетворяет защитным условиям, выполнить бисекцию. После получения значения обновить скобку и историю. Производные не требуются.
+Brent–Dekker uses secant or inverse quadratic interpolation when the measured values and step history permit a safeguarded step. Otherwise it bisects. Smooth simple roots often need fewer evaluations than bisection. The bracket provides a fallback when interpolation is unreliable. Noise and discontinuities can invalidate the physical interpretation of a small residual or a narrow interval. Numerical tests cover smooth reference problems, invalid values and stopping at finite precision.
 
-**Сходимость.** Защитные бисекционные шаги обеспечивают надёжное сужение при обычных предпосылках непрерывности. Для гладкого простого корня интерполяционные шаги могут давать сверхлинейную сходимость. Фиксированный порядок и выигрыш в числе вычислений для любой функции не гарантируются.
+## Demonstration of the heater
 
-**Ограничения.** Разрывы, кратные корни без смены знака, шум и плохая обусловленность сохраняют ограничения постановки. Решатель с шумом выше `f_abs_tol` может не позволить выполнить критерий по невязке. Недостоверные интерполяционные шаги должны уступать место бисекции.
-
-**Проверки.** Те же аналитические задачи и пограничные случаи, что для бисекции; сравнение с известными корнями `sqrt(2)` и фиксированной точкой `cos`. Бенчмарки сравнивают методы с одинаковыми допусками.
-
-## Демонстрация нагревателя
-
-Синтетический решатель задан формулой:
+The synthetic solver is given by the formula:
 
 ```text
 T(P) = 20 + 12P − 0.04P²
 f(P) = T(P) − 500
-1 ≤ P ≤ 100 кВт
+1 ≤ P ≤ 100 kW
 ```
 
-На этом отрезке `T'(P) = 12 − 0.08P > 0`, поэтому корень единственный. Аналитическое значение:
+In this segment, `T'(P) = 12 − 0.08P > 0`, so the root is unique.
 
 ```text
-P* = (300 − sqrt(42000))/2 ≈ 47.5304923404 кВт.
+P* = (300 − sqrt(42000))/2 ≈ 47.5304923404 kW.
 ```
 
-Uniform Sweep с шагом 0,5 кВт содержит 199 точек, включая обе границы. Лучшее значение на сетке не обязано удовлетворять допускам поиска корня. Сравнение числа вычислений должно показывать также фактически достигнутую ошибку и невязку, иначе сравниваются разные требования к точности.
+Uniform Sweep has a 0.5 kW increments of 199 points, including both borders. The best value on the grid does not have to satisfy root-search tolerances. Comparison of the number of calculations should also show the actual error and residual, otherwise different accuracy requirements are compared.
 
-## Источники
+## Sources
 
-1. R. P. Brent, *Algorithms for Minimization Without Derivatives*, 1973, гл. 4–5; SIAM reprint, DOI [10.1137/1.9781611971229](https://doi.org/10.1137/1.9781611971229).
-2. R. L. Burden, J. D. Faires, A. M. Burden, *Numerical Analysis*, 10th ed., 2016, §2.1 (бисекция).
-3. [SciPy `brentq`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html): независимая публичная эталонная реализация для расширения сравнительных проверок. SciPy не является зависимостью NTK. Выполненное сравнение 0.1 описано в [протоколе](../benchmarks/reference-scipy.md); оно проверяет три гладкие аналитические задачи.
+1. R. P. Brent, *Algorithms for Minimization Without Derivatives*, 1973, ch. 4-5; SIAM reprint, DOI [10.1137/1.9781611971229](https://doi.org/10.1137/1.9781611971229).
+2. R. L. Burden, J. D. Faires, A. M. Burden, *Numerical Analysis*, 10th ed., 2016, §2.1 (bisection).
+3. [SciPy `brentq`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html): an independent public reference implementation to extend comparative verification. SciPy is not a dependency of NTK. Comparison 0.1 is described in [protocol](../benchmarks/reference-scipy.md); it tests three smooth analytical problems.

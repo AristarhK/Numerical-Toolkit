@@ -1,39 +1,46 @@
-# NTK 1.1 · суррогатное моделирование
+# Gaussian processes and adaptive hierarchies
 
-В GUI откройте «Численные исследования → Адаптивная иерархия GP». В CLI тот же пример запускает команда `ntk-cli study --job examples/studies/ahgp.json`. Из Python передайте содержимое JSON в `Toolkit.study(job)`. Операция C/Rust SDK — `study`, версия ABI — 1.
+Open **Numerical studies → Adaptive GP hierarchy** in the GUI, run `ntk-cli study --job examples/studies/ahgp.json`, or pass the same job to `Toolkit.study`. The ABI version is 1.
 
-## Регрессия и дисперсия
+## Regression and predictive variance
 
-Старые задания `gaussian_process` используют RBF и прежние параметры в единицах данных. Необязательное поле `shape` принимает, например, `{"kind":"matern32"}`, `{"kind":"matern52"}`, `{"kind":"rational_quadratic","alpha":2}`, `{"kind":"polynomial","degree":2,"bias":1}` или `{"kind":"periodic","period":1}`. Для периодического ядра период общий, в единицах координат. Поддерживаются сумма (поля `left,right,weight`), произведение (поля `left,right`) и смена масштаба (`rescaled,inner,scale`). Имена видов — `sum` и `product`. Каждая координата имеет свою длину корреляции (ARD). Поле `trend` принимает `constant`, `linear` или `quadratic` с попарными произведениями. Явное числовое `kernel.mean` фиксирует среднее. Для оцениваемого тренда нужен полный ранг матрицы базиса H. Поле `updates` принимает дополнительные наблюдения и расширяет фактор Холецкого при фиксированных гиперпараметрах, заново оценивая тренд.
+A `gaussian_process` job accepts measured `samples` and `queries`. Existing jobs use the RBF kernel in the original coordinate units. The optional `shape.kind` selects `matern32`, `matern52`, `rational_quadratic` (positive `alpha`), `polynomial` (`degree`, `bias`) or `periodic` (`period` in coordinate units). Combine kernels with `sum` (`left`, `right`, `weight`), `product` (`left`, `right`) or `rescaled` (`inner`, `scale`). Each input dimension has its own length scale (ARD).
 
-Для K = K(X,X) + σ²I и вектора k = K(X,x) латентная дисперсия равна
-`K(x,x) − kᵀK⁻¹k + dᵀ(HᵀK⁻¹H)⁻¹d`, где `d = h(x) − HᵀK⁻¹k`. Последнее слагаемое применяется при оценке тренда. NTK решает системы с факторизацией Холецкого. Для нового шумного измерения к дисперсии добавляется дисперсия шума. Неопределённость выбора ядра и гиперпараметров в формулу не входит.
+Set `kernel.mean` to fix the mean. Otherwise the GP estimates a `constant`, `linear` or `quadratic` trend by generalized least squares. The quadratic basis includes cross products. The design matrix H must have full rank. `updates` appends observations by extending the Cholesky factor at fixed hyperparameters and refitting the trend.
 
-## Выбор модели
+For K = K(X,X) + σ²I and k = K(X,x), latent predictive variance is
 
-Задание `ahgp` принимает `samples`, `queries` и необязательные `options`. В каждом обучающем фолде входы масштабируются по размаху, ответы центрируются и делятся на стандартное отклонение. Базовые параметры на нормированных данных — длина 0,4 по каждой координате, дисперсия сигнала 1 и диагональная регуляризация 10⁻⁸. В `optimized` детерминированный координатный поиск по профильному логарифмическому правдоподобию подбирает длины, сигнал и шум. Оптимум зависит от стартовых значений и диапазона поиска.
+```text
+K(x,x) − kᵀK⁻¹k + dᵀ(HᵀK⁻¹H)⁻¹d,    d = h(x) − HᵀK⁻¹k.
+```
 
-| Элемент `options.methods` | Построение |
+The last term applies to an estimated trend. NTK uses Cholesky solves. A new noisy observation adds measurement-noise variance. Kernel and hyperparameter selection introduce additional uncertainty.
+
+## Model selection
+
+An `ahgp` job accepts `samples`, `queries` and optional `options`. Within each training fold it rescales input ranges and standardizes responses. The normalized baseline uses lengths of 0.4, signal variance 1 and diagonal noise variance 10⁻⁸. The optimized candidate uses bounded deterministic coordinate search on the profile likelihood for the ARD lengths, signal and noise.
+
+| Method name | Model |
 |---|---|
-| global, optimized | Один GP с фиксированными или подобранными параметрами |
-| composite | Один GP с взвешенной суммой двух ядер разного масштаба |
-| residual, multiscale | Следующий GP учится на разностях наблюдения и прогноза без этой точки. Коррекция прибавляется с коэффициентом `eta`, в multiscale длина уменьшается вдвое на каждом уровне |
-| local | Два локальных GP по разные стороны медианы выбранной нормированной координаты. На границе возможен скачок |
-| ensemble | Смесь двух GP. Выпуклый вес минимизирует ошибку на прогнозах вне обучающего фолда |
-| multifidelity | Добавьте отдельные наблюдения дешёвой модели в `low`, включите метод в список и задайте `rho`. По дорогим наблюдениям обучается GP поправки к масштабированному дешёвому прогнозу |
+| global, optimized | One fixed or tuned GP |
+| composite | One GP with a weighted sum of kernels at two scales |
+| residual, multiscale | Fit each correction to out-of-fold residuals. Add the prediction with weight `eta`. The multiscale version halves the length scale at each level |
+| local | Split one normalized coordinate at its median and fit two local GPs. The prediction may jump at the split |
+| ensemble | Learn a convex mixture weight from out-of-fold predictions |
+| multifidelity | Fit a GP to the supplied `low` observations. Fit a correction to the high-fidelity discrepancy after scaling the low prediction by `rho` |
 
-По умолчанию используются первые семь вариантов. `folds` (4) задаёт циклическое разбиение по порядку строк. `max_depth` (2, максимум 3) ограничивает число коррекций. Для каждого внешнего фолда обучение поправок и весов выполняется внутри обучающей части. Дополнительный уровень принимается при относительном улучшении CV RMSE больше `min_improvement` (0,01). Отчёт сохраняет сравнивавшиеся варианты, ошибки, пропуски и выбранную глубину. CV-ошибка выбранной архитектуры служит для выбора, окончательную точность измеряют на независимых данных. Пространственно и временно зависимые данные требуют отдельного независимого плана проверки.
+The default list contains the first seven candidates, through ensemble. The original cyclic split uses row index modulo the fold count (default 4). Corrections and ensemble weights are trained inside each outer training fold. Additional depth must improve CV RMSE by more than `min_improvement` (default 0.01). `max_depth` defaults to 2 with an upper bound of 3. Inspect scores, skipped candidates and the selected depth. Final accuracy needs independent test observations. Use `validation_details:true` for the selected architecture's measured and predicted values by fold.
 
-## Интервалы и активное обучение
+## Uncertainty and active sampling
 
-Поле `calibration` принимает отдельные наблюдения из того же распределения. Интервал split conformal строится вокруг прогноза с радиусом, равным k-й по возрастанию абсолютной ошибке, k = ceil(0,95(m+1)). Для конечной оценки нужно хотя бы 19 калибровочных точек. При меньшем числе ответ содержит `null`. Гарантия покрытия относится к обменным наблюдениям. Пересечение координат с обучением отклоняется. Для иерархии `std_dev` — масштаб неопределённости: для зависимых поправок складываются стандартные отклонения, для смеси используется формула полной дисперсии. Из него автоматически не следует калиброванное покрытие.
+Supply independent `calibration` rows for a split-conformal interval. Sort their absolute errors and take rank ceil(0.95(m+1)) for m calibration rows. A finite radius needs at least 19 observations. Smaller samples return JSON null. Coverage assumes exchangeable observations. The program rejects overlapping training and calibration coordinates. A hierarchy's uncalibrated standard deviation is a model scale. It combines correction standard deviations conservatively or uses mixture variance as appropriate.
 
-С полем `active` и профилем решателя NTK выбирает из списка ещё не измеренных кандидатов точку с максимальным модельным стандартным отклонением, получает настоящий ответ и повторно выбирает архитектуру. Поля — упорядоченные имена `parameters`, выход `quantity`, координаты `candidates`, `target_rmse`, `max_new_evaluations`. Начальные наблюдения должны относиться к тому же профилю, модели и единицам. Бюджет считает запрошенные оценки, включая попадания в кэш. Фактический источник виден в `evaluations[].metadata.cache`. При исчерпании бюджета или кандидатов отчёт доступен с `complete=false`. Критерий остановки сравнивает цель с CV RMSE текущей выборки. Он не гарантирует точность во всей области.
+With `active` and a compatible solver profile, NTK chooses unevaluated candidates and refits until the CV target, budget or pool is exhausted. Set ordered `parameters`, output `quantity`, `candidates`, `target_rmse` and `max_new_evaluations`. The default acquisition maximizes predicted standard deviation. Optional `acquisition:"cost_aware"` divides this scale by predicted cold runtime once two new cold timings exist. See each result's cache metadata. An exhausted budget with an unmet target returns `complete=false`.
 
-## Данные и воспроизведение
+## Benchmark 006
 
-`benchmarks/surrogate-1.1/busbar-006.csv` восстанавливает пять обучающих точек Benchmark 006 из исходного задания пользователя и двенадцать контрольных температур из таблицы COMSOL, округлённой до 10⁻⁶ °C. Дополнительных FEM-запусков в этом сравнении нет. Второй набор взят из архивного синтетического свипа нагревателя. Для него опубликованы разбиение с фиксированным seed, независимая калибровка и тест. Контрольные ответы остаются в процессе оценки, CLI и модели получают только их координаты.
+Five original training rows and twelve independent, rounded FEM temperatures are available in `benchmarks/surrogate-1.1`. The ordinary kriging baseline had a maximum error of 0.0437502 °C and nominal coverage of 0/12. At length 20 mV, signal variance 2500 °C² and noise variance 10⁻⁸ °C², SciPy reproduced all twelve posterior means and standard deviations. The nominal 95% half-widths were 0.00804–0.02737 °C. Pointwise errors exceeded those half-widths by factors of 1.27–1.60.
 
-В исходном дереве выполните `cargo build --release --example measure -p ntk-surrogate` и `python3 scripts/benchmark-surrogates.py`. В `comparison.json` записаны MAE, RMSE, максимальная ошибка, покрытие, медианы трёх измерений времени, Linux VmHWM всего процесса и абляции с исключением каждого компонента. Затраты повторного воспроизведения не включают историческое время FEM. На шине исходный кригинг дал Max Error 0,0437502 °C и 0/12. AHGP выбрал optimized без коррекций: 0,1025011 °C и 9/12. На архивном нагревателе RMSE уменьшился с 0,2670 до 0,0301 °C, снова с одним GP. Эти два опыта не устанавливают преимущество каскада.
+AHGP selected a tuned single GP with a larger maximum error of 0.1025011 °C and coverage of 9/12. On the archived synthetic heater it also selected a single GP and reduced held-out RMSE from 0.2670 to 0.0301 °C. Neither comparison demonstrates a benefit from extra hierarchy levels. Historical FEM runtime is excluded from replay timings.
 
-При исходной длине корреляции 20 мВ, дисперсии сигнала 2500 °C² и дисперсии шума 10⁻⁸ °C² независимый расчёт SciPy воспроизвёл средние и стандартные отклонения во всех 12 точках. Полуширина интервала составила 0,00804–0,02737 °C. Фактическая ошибка в каждой точке превысила соответствующую полуширину в 1,27–1,60 раза. При этих фиксированных параметрах условная дисперсия занижает ошибку интерполяции между обучающими точками. Для независимой проверки выполните `python3 scripts/validate-busbar.py` из дерева исходного кода. Результаты по точкам находятся в `benchmarks/surrogate-1.1/busbar-006-intervals.csv`.
+To reproduce, build `cargo build --release --example measure -p ntk-surrogate`, then run `python3 scripts/benchmark-surrogates.py` and `python3 scripts/validate-busbar.py`. The comparison JSON includes MAE, RMSE, maximum error, coverage, median timings over three repetitions, process peak RSS and component ablations.

@@ -1,0 +1,51 @@
+{
+  "kind": "operating_point",
+  "input": "Pset",
+  "output": "T",
+  "input_unit": "W",
+  "output_unit": "degC",
+  "bounds": [
+    1000,
+    16000
+  ],
+  "target": 1500,
+  "tolerance": 10.0,
+  "x_tolerance": 1.0,
+  "budget": 24,
+  "checkpoint": "experiments/tungsten-1500.json",
+  "acquisition": "cost_aware",
+  "archive": [
+    {
+      "x": 1000,
+      "value": 191.742,
+      "cold_seconds": 400.487,
+      "resolution": 0.001
+    },
+    {
+      "x": 3000,
+      "value": 409.2504,
+      "resolution": 0.0001
+    },
+    {
+      "x": 5000,
+      "value": 582.504,
+      "resolution": 0.001
+    },
+    {
+      "x": 7000,
+      "value": 739.141,
+      "resolution": 0.0001
+    },
+    {
+      "x": 9000,
+      "value": 892.762,
+      "resolution": 0.001
+    },
+    {
+      "x": 10400,
+      "value": 1015.0,
+      "cold_seconds": 1179.293,
+      "resolution": 0.0001
+    }
+  ]
+}

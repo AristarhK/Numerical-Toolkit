@@ -1801,7 +1801,7 @@ checksum = "2bf50223579dc7cdcfb3bfcacf7069ff68243f8c363f62ffa99cf000a6b9c451"
 
 [[package]]
 name = "ntk-adapters"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "command-group",
@@ -1817,7 +1817,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-cli"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1835,7 +1835,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-convergence"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -1843,7 +1843,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-core"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1852,7 +1852,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-gui"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1867,7 +1867,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-integration"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -1875,7 +1875,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-interpolation"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "nalgebra",
@@ -1884,7 +1884,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-optimize"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "alloy-lbfgsb",
  "anyhow",
@@ -1895,7 +1895,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-roots"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1904,7 +1904,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-runtime"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "ntk-core",
  "ntk-roots",
@@ -1915,7 +1915,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-sampling"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "rand",
@@ -1925,7 +1925,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-sdk"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "ntk-roots",
  "ntk-studies",
@@ -1935,7 +1935,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-sensitivity"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "ntk-sampling",
@@ -1945,7 +1945,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-storage"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "ntk-core",
  "ntk-roots",
@@ -1957,15 +1957,18 @@ dependencies = [
 
 [[package]]
 name = "ntk-studies"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
+ "csv",
  "ntk-adapters",
  "ntk-convergence",
  "ntk-core",
  "ntk-integration",
  "ntk-interpolation",
  "ntk-optimize",
+ "ntk-roots",
+ "ntk-runtime",
  "ntk-sampling",
  "ntk-sensitivity",
  "ntk-surrogate",
@@ -1976,7 +1979,7 @@ dependencies = [
 
 [[package]]
 name = "ntk-surrogate"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "libm",

@@ -108,6 +108,13 @@ impl Approximation {
     pub fn evaluate(&self, x: f64) -> Result<f64> {
         let [lo, hi] = self.domain;
         ensure!(x >= lo && x <= hi, "query outside fitting domain");
+        self.evaluate_extended(x)
+    }
+
+    /// Explicit polynomial or RBF continuation outside the training domain.
+    pub fn evaluate_extended(&self, x: f64) -> Result<f64> {
+        ensure!(x.is_finite(), "nonfinite query");
+        let [lo, hi] = self.domain;
         let xs = basis(2.0 * ((x - lo) / (hi - lo)) - 1.0, self.fit, &self.centers);
         let y = xs
             .iter()

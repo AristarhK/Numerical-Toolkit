@@ -379,6 +379,17 @@ impl Hierarchy {
             cv_rmse: best,
         })
     }
+    /// Recompute the selected architecture's out-of-fold predictions without using holdout labels.
+    pub fn validation_predictions(
+        &self,
+        rows: &[Sample],
+        low: &[Sample],
+        options: &Options,
+    ) -> Result<Vec<f64>> {
+        oof(rows, options.folds, |fold| {
+            fit(fold, low, self.selected, options)
+        })
+    }
     pub fn predict(&self, x: &[f64]) -> Result<Prediction> {
         self.model.predict(x)
     }

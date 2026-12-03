@@ -94,6 +94,13 @@ fn improvement(mu: f64, std: f64, best: f64) -> f64 {
         + std * (-0.5 * z * z).exp() / (2.0 * std::f64::consts::PI).sqrt())
     .max(0.0)
 }
+/// Expected reduction in the smallest absolute target residual, E[(d-|Y-target|)+].
+pub fn target_improvement(mu: f64, std: f64, target: f64, d: f64) -> f64 {
+    let centered = mu - target;
+    (improvement(centered, std, -d) - 2. * improvement(centered, std, 0.)
+        + improvement(centered, std, d))
+    .clamp(0., d)
+}
 fn distance(a: &[f64], b: &[f64]) -> f64 {
     a.iter().zip(b).map(|(x, y)| (x - y).powi(2)).sum()
 }

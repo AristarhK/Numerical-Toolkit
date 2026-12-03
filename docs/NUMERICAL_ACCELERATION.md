@@ -1,8 +1,6 @@
-# NTK 0.4 — численные исследования
+# Numerical studies introduced in 0.4
 
-В портативной сборке откройте **Численные исследования**. Выберите пример, проверьте параметры в поле **Задание JSON** и нажмите **Выполнить исследование**. Для оптимизации и свипов профиль комплектной модели подставляется при выборе примера. Для работы со своим решателем укажите путь к его JSON-профилю. Результат появится в окне. Полный отчёт сохраняется в подкаталоге `results` рабочей области.
-
-CLI читает такой же JSON. Примеры ниже выполняются из распакованного Linux-дистрибутива. В PowerShell используйте `.\ntk-cli.exe`. Для вычислений по готовой таблице достаточно файла задания.
+Open **Numerical studies** in the portable GUI, select a preset, edit its JSON and run it. Table-based jobs work with supplied observations. Optimization and external sweeps need a matching solver profile. The GUI displays the result and stores it in the workspace results directory.
 
 ```sh
 ./ntk-cli study --job examples/studies/interpolate.json
@@ -13,58 +11,41 @@ CLI читает такой же JSON. Примеры ниже выполняю�
 ./ntk-cli study --job examples/studies/uniform.json --profile adapters/generic/peak/profile.json
 ```
 
-`--workspace DIR` задаёт базу кэша и каталоги внешних запусков. В CLI относительные пути к заданию, профилю и выходному JSON отсчитываются от текущего каталога. Поле `study` в отчёте содержит копию задания. Для внешнего расчёта сохраняются хеш модели, имена и единицы входов и выхода. Векторы координат перечислены в порядке поля `parameters`. При достижении бюджета сохраняется отчёт с лучшей принятой точкой и причиной остановки. CLI возвращает ненулевой код при недостижении допуска.
+On Windows use `.\ntk-cli.exe`. The report includes the original job. For solver-backed studies inspect model identity, ordered parameter names and units. An exhausted optimization budget returns the best observed point and a stop reason. An unmet tolerance produces a nonzero CLI exit status.
 
-## Оптимизация
+## Bounded optimization
 
-Задайте `kind: "optimize"`, целевой выход `quantity` и границы всех параметров в `bounds`. Поле `options.goal` принимает `minimize` или `maximize`. Для многомерных методов можно указать именной вектор `start`, по умолчанию используется середина каждой границы. `max_evaluations` ограничивает число вызовов целевой функции, включая начальные точки и численные производные.
+Use `kind:"optimize"`, an output `quantity`, named `bounds` and `options.goal` of `minimize` or `maximize`. The default multivariate start is the box center. `max_evaluations` includes initial evaluations and finite-difference gradients.
 
-| Метод JSON | Область применения |
+| Method | Intended use |
 |---|---|
-| `golden_section`, `brent` | Поиск экстремума унимодальной функции на отрезке. Проверяются оба конца. Brent сочетает параболический шаг и золотое сечение |
-| `nelder_mead` | Локальный поиск симплексом. Пробные вершины проецируются в прямоугольную область. Вырождение симплекса может вызвать стагнацию |
-| `powell` | Локальный метод направлений Пауэлла с ограниченным поиском вдоль каждого направления |
-| `lbfgsb` | Ограниченный квазиньютоновский поиск для гладкой функции. Градиент вычисляется односторонними конечными разностями в пределах границ |
-| `differential_evolution` | Популяционный поиск DE/rand/1/bin. Размер популяции равен максимуму из 5 и 10 × число параметров |
-| `cma_es` | Эволюционная стратегия с адаптацией ковариации, нормированием координат и отражением за границами области |
+| `golden_section`, `brent` | A unimodal scalar objective on a bounded interval. Both endpoints are checked. Brent combines parabolic interpolation and golden-section steps |
+| `nelder_mead` | Bounded local simplex search. Projected vertices can produce a degenerate simplex |
+| `powell` | Local direction-set optimization with bounded line searches |
+| `lbfgsb` | Smooth bounded problems with one-sided finite-difference gradients |
+| `differential_evolution` | DE/rand/1/bin. The population size is max(5, 10 × dimension) |
+| `cma_es` | Covariance matrix adaptation with normalized coordinates and reflection at bounds |
 
-`x_abs_tol` и `x_rel_tol` задают допуски координат или размеров поисковой области. Для L-BFGS-B отдельно доступны `gradient_tol` и `f_rel_tol`. CMA-ES учитывает размер распределения и относительное изменение значений функции. Для стохастических методов `seed` задаёт воспроизводимую последовательность, по умолчанию 42. Читайте `report.stop` вместе с `report.best` и историей реальных вычислений. Для мультимодальных функций найденная точка является кандидатом на оптимум.
+Read `report.stop`, `report.best` and evaluation history. The search tolerances are `x_abs_tol` and `x_rel_tol`. L-BFGS-B also uses `gradient_tol` and `f_rel_tol`. Seeded stochastic methods default to seed 42. A candidate found on a multimodal landscape may be a local optimum.
 
-Комплектный пример `simplex.json` максимизирует суммарную мощность двух нагрузок, подключённых к двум независимым источникам 10 В. По условию согласования сопротивлений максимум находится при 1000 и 2000 Ом и равен 0,0375 Вт. В CLI и GUI используется аналитический внешний процесс.
+The two-load example maximizes total power from two independent 10 V sources. The analytical optimum is 0.0375 W at 1000 and 2000 Ω. For ngspice, configure the local executable and run `./ntk-cli study --job examples/studies/load-power.json --profile adapters/generic/ngspice-power/profile.json`. The single-load maximum is 0.025 W at 1000 Ω.
 
-Для отдельного испытания ngspice в `adapters/generic/ngspice-power/profile.json` укажите путь к установленному решателю и выполните:
+## Sweeps and sampling designs
 
-```sh
-./ntk-cli study --job examples/studies/load-power.json --profile adapters/generic/ngspice-power/profile.json
-```
+- `uniform` evaluates an inclusive one-dimensional grid of `points` coordinates.
+- `adaptive` starts with `initial_points`. At each midpoint it checks the linear interpolation error against `abs_tol + rel_tol × scale`, where scale is the maximum absolute value of the three measurements. Narrow features between samples can be missed.
+- `design` supports seeded `random` and `latin_hypercube` sampling and Joe–Kuo `sobol` designs with up to 100 coordinates. Sobol starts with the zero point. A power-of-two sample count preserves complete sequence blocks.
+- `uniform` and `design` accept 1–64 `workers`. Each evaluation has a private run directory. Reports retain design order. Set concurrency according to memory, CPU and solver licenses.
 
-Источник 10 В с последовательным сопротивлением 1 кОм отдаёт максимальную мощность 0,025 Вт нагрузке 1 кОм. В этом примере NTK при каждой оценке запускает расчёт рабочей точки ngspice.
+## Tabulated studies
 
-## Параметрические исследования
-
-- `uniform` строит одномерную равномерную сетку, включая оба конца. `points` задаёт число точек.
-- `adaptive` начинает с `initial_points`, проверяет линейный прогноз в серединах интервалов и уточняет интервалы с ошибкой выше `abs_tol + rel_tol × scale`. Масштаб равен наибольшему модулю трёх значений. Отчёт сохраняет все пробные точки. Узкая особенность между пробами может остаться незамеченной.
-- `design` формирует независимые наборы параметров в именованных границах. Методы `random` и `latin_hypercube` принимают `seed`. Метод `sobol` выдаёт исходную последовательность Joe–Kuo с нулевой первой точкой и поддерживает до 100 координат. Степень двойки для числа точек сохраняет свойства полных блоков последовательности.
-- Для `uniform` и `design` параметр `workers` задаёт от 1 до 64 одновременных исполнителей. У каждого внешнего вызова отдельный рабочий каталог. Порядок отчёта соответствует плану. Подбирайте число исполнителей по доступным ядрам, памяти и лицензиям решателя.
-
-## Табличные методы
-
-| Вид задания | Поля и результат |
+| Kind | Inputs and result |
 |---|---|
-| `interpolate` | `nodes` — пары [x, y] со строго возрастающим x. `queries` — координаты для расчёта. Методы `linear`, `natural_cubic`, `pchip` |
-| `approximate` | `fit.basis` равен `polynomial` или `chebyshev` для МНК заданной степени `degree`. Координаты масштабируются на [−1, 1], решение строится через SVD с проверкой ранга. Для `gaussian_rbf` задайте положительный `shape` в масштабированных координатах и, при необходимости, диагональную регуляризацию `regularization` |
-| `convergence` | `levels` — [шаг, значение] от мелкого разрешения к грубому, минимум три уровня с общим коэффициентом измельчения. Возвращаются наблюдаемый порядок, экстраполяция Ричардсона, абсолютный GCI и GCI в процентах при ненулевом значении на мелкой сетке |
-| `sensitivity` | `samples` — пары [значение настройки, результат] в порядке возрастания настройки. Возвращаются знаковые отношения приращений на соседних интервалах |
+| `interpolate` | Strictly increasing [x,y] nodes, queries and method `linear`, `natural_cubic` or `pchip` |
+| `approximate` | Polynomial/Chebyshev least squares of specified degree on scaled coordinates in [−1,1], with rank-checked SVD. Gaussian RBF accepts positive `shape` and optional diagonal `regularization` |
+| `convergence` | Compare outputs at successive mesh or time-step levels. Inspect the observed order, estimated limiting value, convergence behavior and Grid Convergence Index |
+| `sensitivity` | Local finite differences on an ordered one-dimensional table. Error depends on spacing and measurement noise |
 
-Интерполяция и аппроксимация принимают запросы внутри диапазона данных. У натурального сплайна вторая производная на концах равна нулю. PCHIP сохраняет форму монотонных участков. Гауссова RBF с нулевой регуляризацией интерполирует исходные значения при численно невырожденной матрице.
+The original interpolation/approximation jobs reject queries outside the fitted domain. In 1.2 `compare1d` explicitly labels extrapolated rows and reports their errors separately. [Engineering comparison](ENGINEERING_1.2.md)
 
-Для сеточного или временного ряда предполагается монотонное приближение с ведущей ошибкой вида C·hᵖ. Значение `safety_factor` по умолчанию 1,25. Совпадающие значения, осцилляция, расходящиеся приращения или несовместимые шаги дают диагностику. При четырёх и более уровнях сравниваются наблюдаемые порядки соседних троек с допуском `order_tolerance`, по умолчанию 0,1. Согласие порядков служит практическим признаком асимптотического режима.
-
-## Проверка реализации
-
-```sh
-cargo test --locked --workspace
-python3 scripts/validate-numerical.py --binary target/release/ntk-cli --ngspice /usr/bin/ngspice
-```
-
-Python, NumPy и SciPy нужны для независимой сверки разработчиком. Готовые программы выполняют исследования самостоятельно. Результаты для поставки 0.4 приведены в STATUS.md исходного репозитория.
+Reproduce the original checks with `python3 scripts/validate-numerical.py --binary target/release/ntk-cli`. Supply `--ngspice /path/to/ngspice` to include the external circuit. SciPy is a development reference. [Historical validation](../STATUS-0.4.md)

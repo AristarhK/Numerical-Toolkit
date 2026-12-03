@@ -1,30 +1,34 @@
-# NTK 1.1.0 · адаптивные гауссовские процессы
+# NTK 1.2.0 · Engineering Optimization
 
-В CLI, GUI и SDK доступно исследование AHGP. На независимых точках шины прежний кригинг дал меньшую максимальную ошибку, а на архивном нагревателе оптимизированный GP дал меньшую RMSE. Для прямого запуска COMSOL обновлены обработка путей Windows, окружение процесса и диагностика расчёта. Причина ошибки загрузки библиотеки на исходной машине требует проверки с установленным COMSOL. [Сравнение моделей](docs/SURROGATES_1.1.md) · [Проверка запуска](docs/COMSOL_INTEGRATION.md)
+The common CLI, GUI and SDK study engine supports measured operating points, small-sample comparisons and constrained NSGA-II. The three-fold replay matches the historical 255.284858357 °C RMSE. The tungsten archive brackets 1000 °C but contains no confirmed power within ±10 °C and no upper bracket for 1500 °C. New home evaluations use a separate deterministic test process. [Acceptance and workstation protocol](docs/ENGINEERING_1.2.md) · [Measured results](benchmarks/engineering-1.2/acceptance.json)
 
-# Отчёт о выпуске NTK 1.0.0 — Universal Engineering SDK
+# NTK 1.1.0 - Adaptive Gaussian processes
 
-Версия подготовлена 2 декабря 2026 года. Инженерное приложение может запустить любое из 14 исследований NTK через C, Rust или Python, а также вести пошаговый поиск корня своей функции методом бисекции либо Brent–Dekker. GUI и CLI входят в тот же архив. [Примеры, контракт и форматы обмена](docs/SDK.md)
+In CLI, GUI and SDK, the AHGP study is available. At independent bus points, the previous kriging gave a smaller maximum error, and on the archival heater, the optimized GP gave a smaller RMSE. To run COMSOL directly, Windows path processing, process environment and calculation diagnostics are updated. The cause of the library boot error on the source machine requires verification with the COMSOL installed. [Comparison of models](docs/SURROGATES_1.1.md) · [Launch verification](docs/COMSOL_INTEGRATION.md)
 
-## Запуск
+# NTK 1.0.0 – Universal Engineering SDK
 
-Распакуйте архив своей платформы. Для работы в GUI откройте `ntk.exe` в Windows или `./ntk` в Linux. Чтобы проверить библиотеку из Python, выполните `python sdk/examples/root.py` из каталога сборки. Пример выводит 1,4142135623731364 для уравнения x² − 2 = 0. Для подключения из C используйте `sdk/include/ntk.h` и библиотеку `ntk_sdk.dll` или `libntk_sdk.so`.
+The version was prepared on December 2, 2026. The engineering application can run any of the 14 NTK studies via C, Rust, or Python, as well as conduct a step-by-step search for the root of its function by bisection or Brent–Dekker. GUI and CLI are in the same archive. [Examples, contract and exchange formats](docs/SDK.md)
 
-| Платформа | Архив | Байты архива | Байты файлов после распаковки |
+## Launch.
+
+Unpack your platform archive. To work in the GUI, open `ntk.exe` on Windows or `./ntk` on Linux. To check the Python library, run `python sdk/examples/root.py` from the build directory. An example outputs 1.4142135623731364 for the equation x2 − 2 = 0. To connect from C, use `sdk/include/ntk.h` and the `ntk_sdk.dll` or `libntk_sdk.so` library.
+
+| Platform | Archives | Archive bytes | Bytes of files after unpacking |
 |---|---|---:|---:|
 | Linux x86_64 GNU | [tar.gz](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-linux-x86_64.tar.gz) | 7 420 698 | 16 396 631 |
 | Windows x64 GNU | [zip](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-windows-x64.zip) | 7 579 713 | 14 854 935 |
 
-Сверены контрольные суммы SHA-256 и состав архивов. В комплекте лежат заголовок C, модуль Python, примеры вызова, схемы JSON и руководства по методам. [Контрольные суммы и размеры](benchmarks/sdk-1.0/packages.json)
+SHA-256 checksums and archives are verified, and the C header, Python module, call examples, JSON schemas, and method manuals are included. [Checksums and amounts](benchmarks/sdk-1.0/packages.json)
 
-## Что проверено
+## That's verified.
 
-- Прошли 88 тестов Rust, форматирование, Clippy и обе release-сборки. Были проверены Rosenbrock, Himmelblau, Rastrigin и Ackley с заданными начальными точками и бюджетами, обработка ошибочных запросов и повреждённого состояния. [Аналитические задачи оптимизации](crates/ntk-optimize/tests/landscapes.rs)
-- В Linux и Windows сравнили полные отчёты Python SDK и CLI для всех 14 типов заданий. В Linux численные поля совпали точно. На Windows под Wine максимальное абсолютное расхождение составило 6,7 × 10⁻¹⁶. Проверены 64 вызова из четырёх потоков, обработка ошибок и передача продолжения поиска корня. [Linux, CPython 3.12.14](benchmarks/sdk-1.0/linux-sdk.json) · [Windows под Wine, CPython 3.11.9](benchmarks/sdk-1.0/windows-sdk.json)
-- Клиент C собран для обеих архитектурных целей из комплектного заголовка и примера. На обеих платформах он получил 2,6666666666666665 для интеграла x² на [0, 2]. В обоих графических приложениях выполнено комплектное задание интегрирования по пяти неравномерно расположенным узлам.
-- Численные методы повторно проверены относительно SciPy 1.17.0 и аналитических решений. Для корней прошли 12 аналитических проверок и 12 сравнений с SciPy. В ngspice 44.2 байесовский поиск за 16 оценок восстановил максимум мощности 25 мВт при нагрузке 1000 Ом. [Сравнение корней](benchmarks/sdk-1.0/roots.md) · [Интерполяция и оптимизация](benchmarks/sdk-1.0/numerical.json) · [Кригинг, чувствительность и ngspice](benchmarks/sdk-1.0/advanced.json)
-- Версия 1.0 прочитала сохранённое состояние нагревателя с полем `schema_version: 1` из первого этапа. Экспорт воспроизвёл прежний отчёт целиком, включая историю вычислений. [Исходное состояние](benchmarks/heater-demo/brent-experiment.json)
+- We passed 88 Rust tests, formatting, Clippy and both release builds, tested Rosenbrock, Himmelblau, Rastrigin and Ackley with predefined starting points and budgets, handling erroneous queries and damaged state. [Analytical problems of optimization](crates/ntk-optimize/tests/landscapes.rs)
+- Linux and Windows compared the full Python SDK and CLI reports for all 14 job types. Linux matched the numerical fields exactly. Windows Wine had a maximum absolute divergence of 6.7 × 10−16. 64 calls from four threads were tested, error handling and forwarding the continued root search. [Linux, CPython 3.12.14](benchmarks/sdk-1.0/linux-sdk.json) · [Windows under Wine, CPython 3.11.9](benchmarks/sdk-1.0/windows-sdk.json)
+- Client C is assembled for both architectural purposes from a complete header and example. On both platforms, it received 2.666666666665 for the x2 integral. [0, 2]. In both graphics applications, a complete integration task was performed on five unevenly located nodes.
+- Numerical methods were retested against SciPy 1.17.0 and analytical solutions. 12 analytical tests and 12 comparisons with SciPy were performed for the roots. In ngspice 44.2 Bayesian search for 16 estimates restored a maximum power of 25 mW at a load of 1000 ohms [Root comparison](benchmarks/sdk-1.0/roots.md) · [Interpolation and optimization](benchmarks/sdk-1.0/numerical.json) · [Krieging, sensitivity and ngspice](benchmarks/sdk-1.0/advanced.json)
+- Version 1.0 read the stored state of the heater with the `schema_version: 1` field from the first phase. Export reproduced the previous report in its entirety, including the history of the calculations. [Reference state](benchmarks/heater-demo/brent-experiment.json)
 
-## Границы проверки
+## Boundaries of verification
 
-Сборка Linux испытана нативно, сборка Windows GNU — в Wine 10.0. Нативное испытание Windows 10/11, сборка MSVC на Windows и проверка COMSOL и ANSYS MAPDL на лицензированных установках остаются открытыми. Стабильный контракт 1.x распространяется на документированные точки входа SDK, операции и поля JSON v1. [Контракт](docs/SDK.md) · [Отчёт версии 0.5](STATUS-0.5.md)
+Linux build tested natively, Windows GNU build in Wine 10.0. Windows 10/11 native test, MSVC build on Windows, and COMSOL and ANSYS MAPDL validation on licensed installations remain open. Stable 1.x contract extends to documented SDK entry points, operations, and JSON v1 fields. [Contract](docs/SDK.md) · [Version 0.5 report](STATUS-0.5.md)

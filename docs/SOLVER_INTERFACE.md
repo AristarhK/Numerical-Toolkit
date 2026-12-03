@@ -1,6 +1,6 @@
-# Контракт внешнего решателя
+# External solver contract
 
-Контракт находится в `ntk-core`. Его назначение — отделить алгоритм от способа вычисления функции:
+The contract is in `ntk-core`, and its purpose is to separate the algorithm from the way the function is computed.
 
 ```rust
 pub trait Solver {
@@ -11,35 +11,35 @@ pub trait Solver {
 }
 ```
 
-## Данные запроса
+## Request data
 
-| Поле | Смысл |
+| Field. | Meaning. |
 |---|---|
-| `parameters` | Упорядоченная карта имён и `Quantity { value, unit }` |
-| `model_id`, `model_hash` | Идентичность физической модели и её ревизии |
-| `requested_accuracy` | Необязательная требуемая точность |
-| `study` | Структурированная конфигурация исследования |
-| `time_limit_ms` | Необязательный допустимый интервал исполнения |
-| `requested_outputs` | Имена требуемых выходных величин |
+| `parameters` | Ordered map of names and `Quantity { value, unit }` |
+| `model_id`, `model_hash` | Identity of the physical model and its revision |
+| `requested_accuracy` | Optional required accuracy |
+| `study` | Structured configuration of the study |
+| `time_limit_ms` | Optional wall-time limit |
+| `requested_outputs` | Names of required outputs |
 
-Значения параметров должны быть конечными. Наличие поля времени в контракте само по себе не создаёт процессный тайм-аут: каждый адаптер обязан реализовать и документировать поддерживаемые ограничения. Синхронный интерфейс 0.1 не обещает принудительную отмену произвольного стороннего API.
+The parameters should be finite. The presence of a time field in a contract does not in itself create a process timeout: each adapter is required to implement and document the supported limitations. Synchronous interface 0.1 does not promise forced cancellation of arbitrary third-party API.
 
-## Данные результата
+## Results data
 
-Результат включает `inputs`, `outputs`, `status`, `elapsed_ms`, `convergence`, `diagnostics` и `metadata`. Входы и выходы имеют явные единицы. Статус расчёта и факт сходимости проверяются отдельно. Конечное число в выходе не делает аварийный либо несошедшийся расчёт пригодным для оптимизатора.
+The result includes `inputs`, `outputs`, `status`, `elapsed_ms`, `convergence`, `diagnostics`, and `metadata`. Inputs and outputs carry explicit units. Calculation status and convergence are checked separately. Reject failed or unconverged evaluations even when they contain a finite output.
 
-`validate_for(request)` проверяет соответствие результата запросу и пригодность выходов. Доступные возможности и версия адаптера публикуются через `capabilities()`. Ошибки валидации и исполнения возвращаются через `SolverError`; они не подменяются нулём функции.
+The `validate_for(request)` checks for query and output suitability. The available features and adapter version are published via `capabilities()`. Validation and execution errors are returned via `SolverError`; they are not replaced by function zero.
 
-Автоматической конвертации единиц пока нет. Аналитический адаптер требует `P` в `kW`, возвращает `T` в `degC` и отвергает неподдерживаемые запросы. Произвольные выражения, shell-команды и динамический код в 0.1 не исполняются.
+The analytical adapter accepts `P` in kW and returns `T` in °C, and rejects unsupported requests. Arbitrary expressions, shell commands, and dynamic code in 0.1 are not executed.
 
-## Подключение алгоритма
+## Connecting the algorithm
 
-Runtime для каждой запрошенной точки формирует полный `EvaluationRequest`, вызывает `validate`/`evaluate`, проверяет результат и извлекает выбранный выход. Для целевой температуры используется невязка `T(P) − target`. Алгоритм получает только `(P, residual)`, поэтому новый адаптер не требует модификации бисекции или Brent–Dekker.
+Runtime for each requested point generates a full `EvaluationRequest`, calls `validate`/`evaluate`, checks the result and extracts the selected output. `T(P) − target` is used for the target temperature. The algorithm receives only `(P, residual)`, so the new adapter does not require modification of the bisection or Brent–Dekker.
 
-В ручном режиме запрос и ответ разделены во времени. `manual ask` предлагает P; пользователь запускает свою программу; `manual tell --x P --value T` передаёт полученную температуру. Не следует передавать туда уже вычтенную невязку. Допуски численного метода и выбранная цель хранятся вместе с экспериментом.
+In manual mode, the request and the response are time-separated. `manual ask` offers P; the user runs his program; `manual tell --x P --value T` transmits the resulting temperature; supply the raw temperature so NTK can compute the residual. The tolerances of the numerical method and the selected target are stored together with the experiment.
 
-`tell_value` трактует ручной ввод как подтверждение пользователем успешного и сошедшегося расчёта, записывает это происхождение в diagnostics/metadata. NTK не может проверить внутреннюю сходимость чужой программы по одному введённому числу. Полный `EvaluationResult` позволяет адаптеру передать её явным образом.
+The `tell_value` interprets manual input as a user confirmation of a successful and converged calculation, records this origin in diagnostics/metadata. NTK cannot verify the internal convergence of someone else's program from one entered number. The full `EvaluationResult` allows the adapter to convey it explicitly.
 
-## Автоматический обмен в 0.3
+## Automatic exchange in 0.3
 
-`BatchSolver` реализует контракт для Generic, COMSOL Batch и MAPDL Batch. При открытии профиля он вычисляет идентификатор по содержимому программы, модели, её объявленных зависимостей, настройкам профиля и версии адаптера. Алгоритмы получают только проверенные вычисления. Правила обмена, форматы и примеры приведены в [Solver Connect](SOLVER_CONNECT.md).
+`BatchSolver` executes a contract for Generic, COMSOL Batch, and MAPDL Batch. When you open a profile, it calculates an identifier based on the content of the program, the model, its declared dependencies, profile settings, and the adapter version. The algorithms only get verified computations. Exchange rules, formats, and examples are given in [Solver Connect](SOLVER_CONNECT.md).

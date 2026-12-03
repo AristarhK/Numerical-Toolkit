@@ -132,14 +132,7 @@ pub(super) fn demo(output: &Path) -> Result<()> {
     convergence_svg(&output.join("convergence.svg"), &histories)?;
     response_svg(&output.join("heater.svg"), &sweep)?;
     let mut markdown = format!(
-        "# Аналитическая демонстрация нагревателя\n\n\
-         **Синтетический аналитический решатель. Данные не получены в COMSOL, ANSYS или физическом эксперименте.**\n\n\
-         Модель: `T(P) = 20 + 12P − 0.04P²`, `P ∈ [1,100] кВт`, цель `500 °C`.\n\
-         Аналитическая мощность: `{:.15} кВт`.\n\n\
-         Оба метода поиска корня используют одинаковые допуски: `x_abs = 1e-8 кВт`, `x_rel = 1e-10`, `f_abs = 1e-8 °C`, \
-         не более 100 итераций и 200 вычислений. Остановка разрешена по невязке или по ширине непрерывной скобки.\n\n\
-         | Метод | Вычисления | Итерации | P, кВт | Невязка, °C | Ошибка P, кВт | Время, нс | Критерий достигнут |\n\
-         |---|---:|---:|---:|---:|---:|---:|---|\n",
+        "# Analytical heater demonstration\n\nSynthetic analytical solver.\n\nModel: `T(P) = 20 + 12P − 0.04P²`, `P ∈ [1,100] kW`, target `500 °C`. Analytical power: `{:.15} kW`.\n\nBoth root methods use x_abs = 1e-8 kW, x_rel = 1e-10 and f_abs = 1e-8 °C, with limits of 100 iterations and 200 evaluations. A small residual or a narrow continuous bracket can stop the search.\n\n| Method | Evaluations | Iterations | P, kW | Residual, °C | Error in P, kW | Time, ns | Criterion met |\n|---|---:|---:|---:|---:|---:|---:|---|\n",
         TestFunction::Heater.reference()
     );
     for row in &rows {
@@ -154,13 +147,13 @@ pub(super) fn demo(output: &Path) -> Result<()> {
             row.absolute_error_kw,
             row.elapsed_ns,
             if row.achieved_requested_tolerance {
-                "да"
+                "yes"
             } else {
-                "нет"
+                "no"
             }
         )?;
     }
-    markdown.push_str("\nСвип перебирает все 199 точек с шагом 0.5 кВт и выбирает ближайшее вычисленное значение; интерполяция не применяется. Этот шаг не достигает точности поиска корня, поэтому отношение количества вычислений к свипу не является сравнением методов при равной точности. Число вызовов относится к этой конкретной аналитической модели. Однократные времена зависят от сборки и машины; это не доказательство ускорения инженерного решателя.\n\n![Сходимость](convergence.svg)\n\n![Температура](heater.svg)\n\nПолная история: `bisection.csv`, `brent.csv`, `sweep.csv`; машинные отчёты: JSON рядом с CSV. Файлы `*-experiment.json` содержат воспроизводимое состояние runtime. Для настоящего внешнего расчёта используйте `manual start`, `ask`, `tell --value TEMPERATURE`; задайте собственный model-id и hash.\n");
+    markdown.push_str("\nThe uniform sweep evaluates 199 points at 0.5 kW spacing and selects the nearest measured output. Its accuracy differs from the root tolerance. Timings represent one run on this machine.\n\n![Convergence](convergence.svg)\n\n![Temperature](heater.svg)\n\nThe CSV and JSON files contain the full history. The *-experiment.json files preserve runtime state. For an external manual experiment use `manual start`, `ask` and `tell --value TEMPERATURE` with the actual model ID and hash.\n");
     atomic_write(&output.join("report.md"), markdown.as_bytes())?;
     print_json(&rows)?;
     tracing::info!(output = %output.display(), "synthetic heater report written");
@@ -299,7 +292,7 @@ pub(super) fn benchmark(output: &Path, repeats: u32) -> Result<()> {
     }
     save_json(&output.join("measurements.json"), &rows)?;
     let mut csv=String::from("function,method,repeats,evaluations_per_run,elapsed_total_ns,elapsed_mean_ns,root,absolute_error,relative_error,absolute_residual,stop_reason\n");
-    let mut md=String::from("# Бенчмарки численного ядра\n\nСинтетические аналитические функции; внешние инженерные решатели не запускались. Один прогрев перед измерением исключён. Время — среднее полного вызова численного алгоритма с историей; накладные расходы цикла и выделение памяти включены. Запускайте release-сборку. Порядок запуска: quadratic, cos-minus-x, heater; bisection, brent для каждой функции.\n\nОдинаковые допуски: x_abs=1e-8, x_rel=1e-10, f_abs=1e-8; лимиты 100 итераций и 200 вычислений. Эталон quadratic: sqrt(2); cos-minus-x: 0.7390851332151607; heater: (300-sqrt(42000))/2.\n\n| Функция | Метод | Повторы | Вызовы/запуск | Среднее, нс | Абс. ошибка | Отн. ошибка | Невязка |\n|---|---|---:|---:|---:|---:|---:|---:|\n");
+    let mut md=String::from("# Numerical kernel benchmarks\n\nSynthetic analytical functions. One warm-up is excluded. Mean wall time includes algorithm history, loop overhead and allocation. Use a release build. Run order: quadratic, cos-minus-x, heater, with bisection then Brent for each.\n\nTolerances: x_abs=1e-8, x_rel=1e-10, f_abs=1e-8. Limits: 100 iterations and 200 evaluations. References: sqrt(2), 0.7390851332151607 and (300-sqrt(42000))/2.\n\n| Function | Method | Repeats | Calls/run | Mean ns | Absolute error | Relative error | Residual |\n|---|---|---:|---:|---:|---:|---:|---:|\n");
     for row in &rows {
         writeln!(
             csv,
@@ -329,7 +322,7 @@ pub(super) fn benchmark(output: &Path, repeats: u32) -> Result<()> {
             row.absolute_residual
         )?;
     }
-    md.push_str("\nВремена зависят от оборудования, нагрузки, компилятора и профиля сборки. Количество вызовов и ошибки применимы только к перечисленным задачам. Эти измерения не подтверждают физическую валидность модели и не обосновывают ускорение COMSOL/ANSYS. Память процесса и размер сборки измеряются отдельно; JSON/CSV сохраняют исходные значения этого запуска.\n");
+    md.push_str("\nTimes depend on hardware, load, compiler and build profile. Counts and errors refer to these cases. No commercial FEM solve was timed. Raw values are in JSON and CSV; memory and package size are measured separately.\n");
     atomic_write(&output.join("measurements.csv"), csv.as_bytes())?;
     atomic_write(&output.join("report.md"), md.as_bytes())?;
     print_json(&rows)?;

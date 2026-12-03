@@ -1,70 +1,41 @@
-# NTK 0.5 — модели, оптимизация и глобальная чувствительность
+# Surrogate modeling, optimization and global sensitivity
 
-В графическом приложении откройте **Численные исследования**. Для первого опыта выберите **Гауссовский процесс / кригинг** и нажмите **Выполнить исследование**. На обучающих точках примера модель воспроизводит известные значения. Между точками она возвращает прогноз и стандартное отклонение. Полный JSON-отчёт сохраняется в каталоге `results` рабочей области.
-
-CLI читает те же файлы заданий. Примеры команд для распакованного архива Linux приведены ниже. В Windows PowerShell используйте `.\ntk-cli.exe` вместо `./ntk-cli`.
+Choose a preset in **Numerical studies** or use a job from `examples/studies`. The numerical code runs in the portable application. NumPy and SciPy are optional independent development references.
 
 ```sh
 ./ntk-cli study --job examples/studies/kriging.json
+./ntk-cli study --job examples/studies/integrate.json
 ./ntk-cli study --job examples/studies/bayesian.json --profile adapters/generic/peak/profile.json
 ./ntk-cli study --job examples/studies/multi-fidelity.json --profile adapters/generic/peak/profile.json
 ./ntk-cli study --job examples/studies/morris.json --profile adapters/generic/two-loads/profile.json
 ./ntk-cli study --job examples/studies/sobol-indices.json --profile adapters/generic/two-loads/profile.json
-./ntk-cli study --job examples/studies/integrate.json --output results/integral.json
 ```
 
-## Гауссовский процесс и кригинг
+## Gaussian process regression and kriging
 
-В задании `gaussian_process` каждый элемент `samples` содержит координаты `point` и скалярный ответ `value`. Образец поддерживает любое согласованное число координат. В том же порядке запишите координаты точек прогноза в `queries`.
+The original `gaussian_process` uses a squared-exponential covariance with one positive length scale per dimension. `signal_variance` and `noise_variance` are variances. Fixed `mean` gives simple kriging. With an unknown constant mean the model estimates the generalized least-squares intercept. The reported standard deviation is for the latent response. Training and validation sets must be independent to evaluate interval coverage. [Kernels, trends, AHGP and calibration](SURROGATES_1.1.md)
 
-Для ковариации применяется гауссово ядро `signal_variance × exp(−Σ((xᵢ−x′ᵢ)/ℓᵢ)² / 2)`. Вектор `length_scales` задаёт положительную длину корреляции для каждой координаты в её собственных единицах. `signal_variance` и `noise_variance` измеряются в квадрате единицы выхода. Дисперсия независимого шума добавляется на диагональ обучающей ковариационной матрицы. Гиперпараметры задаёт пользователь.
+## Bayesian optimization
 
-С указанным `kernel.mean` используется фиксированное среднее. При отсутствии этого поля применяется обычный кригинг с постоянным средним, оценённым обобщённым МНК. Для каждого запроса `mean` и `std_dev` описывают скрытую функцию. В обычном кригинге дисперсия включает неопределённость постоянного среднего. Для прогноза нового шумного измерения к квадрату `std_dev` добавьте дисперсию шума. Смысл неопределённости зависит от выбранного ядра и гиперпараметров.
+The optimizer fits a GP to measured responses and selects an unevaluated candidate by expected improvement (EI), accounting for minimization or maximization. The candidate design, seed, length scale, initialization and evaluation budget are part of the job. The best reported value comes from an actual evaluation. Candidate spacing, model error and budget limit the result. Inspect the history and solver identity as well as the best point.
 
-Факторизация Холецкого требует O(n³) операций и O(n²) памяти при n наблюдениях. Повтор одной точки с нулевым шумом или численно вырожденная матрица дают диагностику. При повторных физических измерениях указывайте оценку дисперсии шума по данным.
+## Two fidelity levels
 
-## Байесовская оптимизация
+The multifidelity optimizer first evaluates the cheap model over its candidate set. At high-fidelity observations it fits a GP to the discrepancy `y_high − rho × y_low`, with user-specified scale `rho`. EI uses the corrected mean and the discrepancy uncertainty. Costs, observations and model identities are reported separately for each fidelity. The example uses two analytical heaters, 34 low-fidelity requests and six high-fidelity requests. Engineering speedup depends on the costs and agreement of the real models.
 
-`bayesian_optimize` минимизирует или максимизирует один выход внешней программы в прямоугольных именных границах. Доступны `options.goal`, `initial`, `evaluations`, `candidates` и `length_scale`. Нужно как минимум две начальные точки. Бюджет включает начальные оценки и ограничен числом кандидатов.
+## Global sensitivity
 
-В одном измерении кандидаты лежат на равномерной сетке с обоими концами. В нескольких измерениях используется воспроизводимый план Sobol с размерностью до 100. Начальный план дополняется точками, наиболее удалёнными от уже выбранных в нормированных координатах. Затем алгоритм максимизирует ожидаемое улучшение (EI) на оставшихся кандидатах, после каждой оценки переобучая гауссовский процесс. `length_scale` относится к единичному входному диапазону, ответы при обучении приводятся к сопоставимому масштабу. Для численной устойчивости используется диагональная добавка 10⁻¹⁰ на нормированной шкале дисперсии.
+Both methods assume independent uniform inputs on the declared intervals. `workers` controls parallel evaluations. An insufficient `max_evaluations` budget is rejected before solver execution.
 
-Отчёт `best` содержит лучший фактически полученный ответ. `history` хранит порядок точек, а `evaluations` — число использованных оценок, включая попадания в кэш. Алгоритм завершает опыт по заданному бюджету. Конечный набор кандидатов ограничивает разрешение поиска. Для проверки влияния разрешения увеличьте число кандидатов и сравните результаты.
-
-## Два уровня точности
-
-В задании `multi_fidelity_optimize` CLI-аргумент `--profile` указывает основную модель. `low_profile` в JSON задаёт второй профиль абсолютным путём или путём от каталога основного профиля. Оба профиля должны иметь одинаковые имена и единицы входов и единицу выбранного выхода. `workers` управляет параллельностью оценок модели низкой точности.
-
-Сначала NTK вычисляет дешёвую модель на всех кандидатах. На выбранных точках основной модели он строит гауссовский процесс для поправки `y_high − rho × y_low`. Последующие точки выбираются по EI прогноза `rho × y_low + поправка`. Масштаб `rho` задаёт пользователь. Неопределённость учитывается для поправки при известных дешёвых значениях. В отчёте отдельно сохраняются результаты двух уровней, их бюджеты и хеши моделей. Лучший результат подтверждается основной моделью.
-
-В комплектном примере применяются две аналитические модели нагревателя с различными положениями максимума. Один запуск запрашивает 34 оценки низкой и 6 оценок высокой точности. Выигрыш во времени на инженерной задаче зависит от стоимости каждой модели и качества поправки.
-
-## Глобальная чувствительность
-
-Оба метода предполагают независимые равномерные параметры в заданных границах. Версия 0.4 также поддерживает локальные секущие оценки по таблице.
-
-| Метод | План и число оценок | Что читать в отчёте |
+| Method | Design | Interpretation |
 |---|---|---|
-| `morris` | `trajectories × (d+1)` при d параметрах. Не менее двух траекторий, чётное `levels` от 4, начальное состояние генератора задаёт `seed` | `mu` — средний знаковый эффект, `mu_star` — средний модуль, `sigma` — выборочное стандартное отклонение эффектов |
-| `sobol_indices` | `base_points × (d+2)`. Размер базы — степень двойки от 2. Совместный 2d-мерный план Joe–Kuo поддерживает до 50 факторов | `first_order` оценивает собственный вклад параметра в дисперсию, `total_order` включает его взаимодействия с другими параметрами |
+| `morris` | trajectories × (d+1) evaluations. Use at least two trajectories and an even number of levels ≥4 | `mu` is the mean signed elementary effect, `mu_star` the mean absolute effect, and `sigma` their sample standard deviation |
+| `sobol_indices` | base_points × (d+2) evaluations. The base size is a power of two ≥2. The joint 2d-dimensional Joe–Kuo design supports up to 50 factors | Jansen estimators give first-order and total-order variance contributions |
 
-Эффекты Морриса рассчитаны по доле полного диапазона входа. Для линейного отклика `y = kx` эффект равен `k × (upper−lower)`. Большое `sigma` может отражать нелинейность, взаимодействия или шум. Знак `mu` показывает среднее направление влияния.
+Morris effects are relative to the full input range. For y = kx the effect is k × (upper−lower). Large dispersion may reflect nonlinearity, interactions or noise. Sobol indices for a constant response are undefined. Finite-sample estimates can fall outside [0,1]. Check convergence as the base size increases. The two-load example uses 64 base points, 256 evaluations and analytical contributions of 0.8 and 0.2.
 
-Для индексов Соболя применяются оценки Янсена по двум базовым выборкам и смешанным матрицам. Дисперсия берётся по объединённым базовым выборкам. При постоянном выходе индексы неопределены. Значения оценок могут выходить за [0, 1] при малой выборке. Увеличьте базу и сопоставьте результаты до инженерной интерпретации. В комплектном примере с двумя независимыми нагрузками аналитические индексы равны 0,8 и 0,2. Задание использует 64 базовые точки и 256 оценок.
+## Numerical integration
 
-`max_evaluations` проверяется до запуска процессов. Уровень параллельности задаёт `workers`. Поле `samples` сохраняет фактические ответы в порядке плана.
+The `integrate` job accepts strictly increasing or decreasing [x,y] nodes. Reversing the order reverses the sign. Composite trapezoidal integration handles unequal intervals. Composite Simpson integration fits a quadratic through each group of three and requires an odd number of nodes ≥3. A strongly nonuniform mesh can amplify measurement errors. Integrating x² over [0,2] gives 8/3. Check convergence on a refined sampling grid.
 
-## Численное интегрирование
-
-`ntk-integration` интегрирует скалярные табличные данные с помощью составного правила трапеций (`trapezoid`) или Симпсона (`simpson`). В `nodes` передайте строго возрастающие или строго убывающие пары [x, y]. При обратном порядке меняется знак интеграла. Единица интеграла — произведение единиц x и y.
-
-Симпсон интегрирует квадратичную интерполяцию на каждой последовательной тройке, в том числе при неравномерном шаге. Требуется нечётное число узлов от трёх. На сильно неравномерной сетке веса могут усилить ошибку исходных данных. Пример для x² на отрезке [0, 2] даёт 8/3. Оценивать погрешность произвольных табличных данных следует повторением на более мелкой сетке.
-
-## Воспроизведение проверки
-
-```sh
-cargo test --locked --workspace
-python3 scripts/validate-advanced.py --binary target/release/ntk-cli --ngspice /usr/bin/ngspice
-```
-
-Второй шаг использует NumPy и SciPy для независимой проверки. Параметр ngspice добавляет оптимизацию мощности реальной электрической схемы. Готовым программам NTK Python не требуется.
+Run `cargo test --locked --workspace` and `python3 scripts/validate-advanced.py --binary target/release/ntk-cli --ngspice /path/to/ngspice` for the numerical references and optional circuit check.

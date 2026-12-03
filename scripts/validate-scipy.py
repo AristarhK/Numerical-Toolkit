@@ -130,19 +130,12 @@ def reference_check(binary):
 def markdown(report):
     local_time = datetime.fromisoformat(report["generated_at_utc"]).astimezone(timezone(timedelta(hours=3)))
     lines = [
-        "# Сравнение NTK с SciPy",
-        "",
-        f"Фактический запуск: {local_time.isoformat()} (Europe/Moscow); SciPy {report['scipy_version']}; "
-        f"Python {report['python_version']}.",
-        "",
-        "Это необязательная проверка разработки. Python и SciPy не нужны для запуска NTK.",
-        "Все задачи аналитические; нагреватель — синтетическая модель, без физической валидации.",
-        "",
-        f"`xtol={ABS_TOL:g}`, `rtol={REL_TOL:g}`, NTK `f_abs_tol=0`, "
-        f"не более {MAX_ITERATIONS} итераций и {MAX_EVALUATIONS} вычислений.",
-        "У SciPy `maxiter` ограничивает итерации; число вычислений проверено после запуска.",
-        "",
-        "| Задача | Алгоритм | Корень | Абс. ошибка | Невязка | Вычислений | Остановка |",
+        "# NTK and SciPy root-finding comparison", "",
+        f"Run {local_time.isoformat()} (Europe/Moscow), SciPy {report['scipy_version']}, Python {report['python_version']}.", "",
+        "These development checks use analytical functions and a synthetic heater.",
+        f"Both implementations use xtol={ABS_TOL:g} and rtol={REL_TOL:g}. NTK uses f_abs_tol=0, at most {MAX_ITERATIONS} iterations and {MAX_EVALUATIONS} evaluations.",
+        "SciPy maxiter bounds iterations. Evaluation counts were checked after each run.", "",
+        "| Problem | Algorithm | Root | Absolute error | Residual | Evaluations | Stop |",
         "|---|---|---:|---:|---:|---:|---|",
     ]
     for row in report["results"]:
@@ -154,27 +147,15 @@ def markdown(report):
     lines.extend(
         [
             "",
-            f"Проверено {len(report['results'])} результатов относительно аналитических значений "
-            f"и {len(report['comparisons'])} попарных сравнений NTK с обоими методами SciPy. Все прошли.",
-            "",
-            "Номинальные допуски одинаковы, однако методы используют разные соглашения об остановке "
-            "и выборе возвращаемой точки. Бисекция SciPy возвращает середину, NTK — вычисленную "
-            "точку с меньшей невязкой внутри интервала; NTK ограничивает полную ширину интервала. "
-            "Одинаковое число вычислений не требуется. Нулевая вычисленная невязка может завершить "
-            "метод даже при `f_abs_tol=0` и не доказывает нулевую погрешность аргумента.",
-            "",
-            "Граница ошибки NTK условна: непрерывность и надёжные знаки значений функции. "
-            "Сравнение этих гладких задач не сертифицирует произвольные функции, внешние решатели "
-            "или обнаружение разрывов. Время выполнения между Python и NTK не сравнивается.",
-            "",
-            "Повторить из корня репозитория (SciPy требуется только этому скрипту):",
-            "",
+            f"All {len(report['results'])} analytical checks and {len(report['comparisons'])} paired SciPy comparisons passed.", "",
+            "The methods use different stopping and return conventions. SciPy bisection returns the midpoint. NTK returns the evaluated point with the smaller residual in its bracket and bounds the full bracket width. An exact floating-point zero can stop the search even with f_abs_tol=0. The argument error bound assumes continuity and reliable signs.", "",
+            "Reproduce from the source directory with SciPy installed:", "",
             "```sh",
             "python3 scripts/validate-scipy.py --binary target/release/ntk-cli",
             "```",
             "",
-            f"Проверенный бинарник: `{report['binary']}`; SHA-256 `{report['binary_sha256']}`.",
-            "Численные данные и точные параметры сохранены в `reference-scipy.json`.",
+            f"Tested binary: `{report['binary']}`; SHA-256 `{report['binary_sha256']}`.",
+            "Numerical data and parameters are recorded in `reference-scipy.json`.",
             "",
         ]
     )

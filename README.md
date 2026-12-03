@@ -1,72 +1,42 @@
-# Numerical Toolkit 1.1
+# Numerical Toolkit 1.2 · Engineering Optimization
 
-В разделе **Численные исследования → Адаптивная иерархия GP** можно сравнить модели по прогнозам вне обучающего фолда. То же задание доступно через CLI и SDK v1. [Алгоритмы, интервалы и Benchmark 006](docs/SURROGATES_1.1.md) · [Прямой запуск COMSOL и перестроение сетки](docs/COMSOL_INTEGRATION.md)
+Numerical Toolkit (NTK) is a portable Rust application for engineering parameter studies. It searches for measured operating points, compares surrogate models and optimizes competing objectives. The desktop app, CLI and C/Python SDK share the same study engine. A solver profile connects an installed engineering program to NTK. The bundled analytical heater works offline.
 
-NTK выполняет одни и те же численные исследования из графического приложения, командной строки и стороннего процесса через SDK. В архив входят C ABI для x64, модуль Python для ctypes, заголовок и примеры. Для первого вызова из Python выполните `python sdk/examples/root.py` из распакованного архива. [Руководство SDK](docs/SDK.md)
+**Download** the complete archive for your platform and extract it into a writable directory. Launch `ntk.exe` on Windows or `./ntk` in a Linux graphical session. Both need OpenGL. Rust is needed only to build the source. [Windows x64 ZIP](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.2.0/ntk-1.2.0-windows-x64.zip) · [Linux x86_64 tar.gz](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.2.0/ntk-1.2.0-linux-x86_64.tar.gz) · [Release and SHA-256 files](https://github.com/AristarhK/Numerical-Toolkit/releases/tag/v1.2.0)
 
+## Try a study
 
-В версии 0.5 в разделе **Численные исследования** доступны гауссовские процессы и кригинг, байесовская оптимизация, расчёт с двумя уровнями точности, чувствительность Морриса и индексы Соболя. Для табличного интегрирования добавлены правила трапеций и Симпсона. [Руководство и задания 0.5](docs/ADVANCED_TOOLKIT.md)
-
-NTK подбирает параметры инженерных моделей, выполняет свипы и оценивает сходимость по сетке или шагу времени. Например, программа может найти мощность нагревателя для заданной температуры или подобрать сопротивления двух нагрузок по максимуму мощности. Вычисления выполняет подключённый решатель, аналитический пример или пользователь в режиме ручного поиска корня.
-
-## Численные исследования
-
-Для оптимизации, свипов, интерполяции и анализа сходимости откройте **Численные исследования** в GUI или выполните `./ntk-cli study --job examples/studies/convergence.json` в распакованной сборке. Комплектный пример многомерной оптимизации подбирает сопротивления двух нагрузок. [Методы и примеры версии 0.4](docs/NUMERICAL_ACCELERATION.md)
-
-## Запуск из портативной сборки
-
-Готовые приложения версии **1.1.0** (Rust и Python для запуска не нужны):
-
-| Платформа | Скачать | SHA-256 |
-|---|---|---|
-| Windows x64 | [ntk-1.1.0-windows-x64.zip](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.1.0/ntk-1.1.0-windows-x64.zip) | [Контрольная сумма](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.1.0/ntk-1.1.0-windows-x64.zip.sha256) |
-| Linux x86_64 | [ntk-1.1.0-linux-x86_64.tar.gz](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.1.0/ntk-1.1.0-linux-x86_64.tar.gz) | [Контрольная сумма](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.1.0/ntk-1.1.0-linux-x86_64.tar.gz.sha256) |
-
-Скачайте архив, распакуйте **весь каталог** и запустите `ntk.exe` в Windows
-или `./ntk` в Linux. Windows требует x64 и рабочего драйвера OpenGL;
-Linux — glibc и графического сеанса (подробности ниже).
-Python нужен только для необязательных примеров Python SDK.
-[Все версии и файлы релизов](https://github.com/AristarhK/Numerical-Toolkit/releases).
-[Протокол проверки версии 1.0.0](docs/RELEASE_1.0.0_VERIFICATION.md).
-
-
-Распакуйте архив своей платформы в доступный для записи каталог. В Windows запустите `ntk.exe`, в Linux — `./ntk` в графическом сеансе. Для отдельной рабочей области укажите каталог данных при запуске. Пример для Linux и Windows PowerShell соответственно:
+From the extracted directory, run the commands below. On Windows use `.\ntk-cli.exe` in place of `./ntk-cli`. In the GUI select **EN → Numerical studies**, select the corresponding preset and run the study.
 
 ```sh
-./ntk --workspace "Мои расчёты"
+./ntk-cli study --job examples/studies/operating-point.json --profile adapters/generic/profile.json --workspace heater
+./ntk-cli study --job examples/studies/tungsten-compare.json --workspace tungsten
+./ntk-cli study --job examples/studies/nsga2.json
 ```
 
-```powershell
-.\ntk.exe --workspace "Мои расчёты"
-```
+The first job calls a deterministic external heater and checkpoints the search. Running the same command resumes it. The second compares predictions against three held-out historical COMSOL temperatures and writes a CSV that distinguishes measured and predicted values. The third computes a feasible Pareto front with NSGA-II on a constrained analytical problem. [Engineering studies and next-shift instructions](docs/ENGINEERING_1.2.md)
 
-Выберите **Синтетическая модель** и нажмите **Рассчитать и сохранить**. Встроенный аналитический нагреватель даст результат около 47,53049 кВт при исходных параметрах. В режиме **Ручной ввод** значения для предложенных точек берутся из вашей инженерной программы. Оба режима сохраняют историю в SQLite и экспортируют CSV и JSON. Для запуска готового приложения достаточно системных библиотек выбранной платформы и графического окружения. [Руководство](docs/USER_GUIDE_RU.md) · [Состав поставки и требования платформ](docs/PORTABLE_BUILD.md)
+## Solvers and numerical methods
 
-В разделе **Подключение решателя** нажмите **Запустить новый расчёт** для проверки пакетного режима на комплектном профиле. Укажите свой JSON-профиль для подключения установленной инженерной программы. Generic Solver проверен с ngspice 44.2. Для COMSOL Batch и MAPDL Batch доступны профили и проверка протокола. Испытание на лицензированных установках остаётся открытым. [Подключение решателей](docs/SOLVER_CONNECT.md)
+- **Operating points.** Reuse compatible measurements, inspect possible brackets, and confirm the target with a solver evaluation. Bisection and Brent–Dekker are also available through automatic and manual ask/tell sessions. [User guide](docs/USER_GUIDE.md) · [Numerical methods](docs/NUMERICAL_METHODS.md)
+- **Surrogates.** Fit Gaussian processes, compare AHGP candidates by cross-validation, use a physical trend, and score interpolation and extrapolation separately. [GP and AHGP](docs/SURROGATES_1.1.md)
+- **Optimization and analysis.** Run scalar and multivariate optimization, parameter sweeps, design of experiments, interpolation, integration, mesh-convergence studies, Morris screening and Sobol indices. [Numerical studies](docs/NUMERICAL_ACCELERATION.md) · [Advanced methods](docs/ADVANCED_TOOLKIT.md)
+- **External models.** Configure an executable, inputs, outputs, units and convergence checks. Generic Solver includes ngspice examples. COMSOL and MAPDL profiles require the corresponding installed solver and a model that exports results. [Solver profiles](docs/SOLVER_CONNECT.md) · [COMSOL](docs/COMSOL_INTEGRATION.md) · [ANSYS](docs/ANSYS_INTEGRATION.md)
 
-## Командная строка
+## Existing experiments and SDK
 
-`ntk-cli` входит в тот же дистрибутив. Команды для Linux из каталога сборки:
+The desktop stores experiments in `experiments/ntk.sqlite3` inside the workspace. Use `--workspace "My studies"` to choose a directory. To import a previous manual experiment, run `./ntk --workspace "My studies" --import experiments/heater.json`. The CLI also supports `solver run`, `solver evaluate`, `root`, `demo` and `manual start/ask/tell/export`. The synthetic demonstration finds about 47.53049 kW for 500 °C.
+
+The archives include a native x64 library, C header, Python ctypes module, schemas and examples. Run `python sdk/examples/root.py` from the extracted archive to try the ABI v1 interface. [SDK reference](docs/SDK.md)
+
+## Development
 
 ```sh
-./ntk-cli solver run --profile adapters/generic/profile.json --state experiments/batch.json --lower 1 --upper 100 --target 500
-./ntk-cli root --method brent --function quadratic --lower 0 --upper 2
-./ntk-cli demo --output results/heater
-./ntk-cli manual start --state experiments/heater.json --method brent --lower 1 --upper 100 --target 500
-./ntk-cli manual ask --state experiments/heater.json
-```
-
-В Windows используйте `.\ntk-cli.exe`. `demo` сравнивает равномерный свип, бисекцию и Brent–Dekker на одной синтетической модели и строит Markdown-отчёт с графиками. Через `manual tell` в CLI можно продолжать эксперименты с JSON-состоянием формата 0.1. Для переноса полного файла состояния в desktop выполните `./ntk --workspace "Мои расчёты" --import experiments/heater.json`. Desktop сохранит самостоятельную копию в `experiments/ntk.sqlite3` внутри рабочей области.
-
-## Разработка
-
-```sh
-cargo build --release --locked --workspace
+cargo build --release --workspace --locked
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
+python3 scripts/validate-engineering.py --binary target/release/ntk-cli
 ```
 
-В рабочей области 16 пакетов Rust. `ntk-core` определяет контракт внешнего решателя, `ntk-roots` вычисляет следующие точки, `ntk-runtime` управляет экспериментом, `ntk-adapters` реализует нагреватель и пакетные подключения. `ntk-cli` и `ntk-gui` используют общие алгоритмы. `ntk-storage` отвечает за SQLite. Бисекция и Brent–Dekker работают со всеми адаптерами через общий контракт. [Архитектура](docs/ARCHITECTURE.md) · [Численные методы](docs/NUMERICAL_METHODS.md) · [План развития](docs/ROADMAP.md)
-
-Проверенные сборки, размеры файлов, результаты тестов и ограничения платформ приведены в [STATUS.md](STATUS.md). В исходном репозитории находится файл MIT `LICENSE`. Лицензионный статус для распространения определяет владелец проекта.
+[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Validation](docs/VALIDATION.md) · [Release history](CHANGELOG.md) · [Status](STATUS.md) · [Portable build](docs/PORTABLE_BUILD.md) · [MIT license](LICENSE)

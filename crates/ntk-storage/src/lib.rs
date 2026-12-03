@@ -152,6 +152,22 @@ impl Store {
         Ok(Some(result))
     }
 
+    /// Previously verified evaluations from one model/profile identity, across study jobs.
+    pub fn profile_evaluations(
+        &self,
+        identity: &str,
+    ) -> Result<Vec<(EvaluationRequest, EvaluationResult)>, StorageError> {
+        let mut query = self.db.prepare("SELECT request,result FROM solver_cache WHERE json_extract(request,'$.model_hash') = ?1 ORDER BY request")?;
+        let mut rows = query.query([identity])?;
+        let mut values = Vec::new();
+        while let Some(row) = rows.next()? {
+            let req = serde_json::from_str(&row.get::<_, String>(0)?)?;
+            let result: EvaluationResult = serde_json::from_slice(&row.get::<_, Vec<u8>>(1)?)?;
+            result.validate_for(&req)?;
+            values.push((req, result));
+        }
+        Ok(values)
+    }
     pub fn cache_evaluation(
         &self,
         request: &EvaluationRequest,

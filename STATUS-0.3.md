@@ -1,31 +1,31 @@
 # NTK 0.3.0 — Solver Connect
 
-Состояние на 1 декабря 2026 года. В графическом приложении и CLI работает автоматический поиск корня через внешний процесс. Generic Solver проверен на ngspice 44.2. Для COMSOL Batch и ANSYS MAPDL Batch готовы драйверы и профили. Чтобы завершить их верификацию, нужны контрольные прогоны на лицензированных установках с соответствующими инженерными моделями.
+Status as of December 1, 2026. In the graphics application and CLI works automatic root search through an external process. Generic Solver is tested on ngspice 44.2. For COMSOL Batch and ANSYS MAPDL Batch, drivers and profiles are ready. To complete their verification, control runs are needed at licensed installations with appropriate engineering models.
 
-## Что можно запустить
+## What can I do?
 
-| Компонент | Возможности и проверка |
+| Component | Opportunities and verification |
 |---|---|
-| Generic Solver | Настраиваемый запуск без перекомпиляции NTK, входной текстовый шаблон, JSON или таблица на выходе. Комплектный нагреватель работает сразу после распаковки. Пример делителя работает с установленным ngspice |
-| COMSOL Batch | Передача параметров, единиц и тега Study в копию MPH, чтение заданного экспорта. Автотест проверяет запуск и разбор результата на тестовом процессе |
-| ANSYS MAPDL Batch | Генерация APDL-файла, запуск в отдельном каталоге, чтение экспортированной строки. Автотест проверяет команду и подстановку. В комплекте арифметический APDL-пример |
-| Управление расчётом | Тайм-аут, отмена, отдельные журналы, сохранение каждой точки и продолжение. Для очереди CLI сохраняет завершённую часть списка. SQLite кэширует успешные сошедшиеся результаты при включённом кэше |
-| Математика | Бисекция и Brent–Dekker доступны для ручных, синтетических и внешних расчётов. Оптимизация, адаптивное семплирование, интерполяция и анализ сходимости относятся к 0.4. Интегрирование рассматривается на этапе 0.5 |
+| Generic Solver | Customizable launch without recompilation of NTK, input text template, JSON or table output. A complete heater works immediately after unpacking. An example divider works with an installed ngspice |
+| COMSOL Batch | Transfer parameters, units and the Study tag to a copy of the MPH, read the specified export. Autotest checks the start and analysis of the result on the test process |
+| ANSYS MAPDL Batch | Generating an APDL file, running in a separate directory, reading an exported line. Autotest checks the command and substitution. Included is an arithmetic APDL example |
+| Settlement management | Time-out, cancellation, individual logs, saving each point and sequel. For the queue, the CLI saves the completed part of the list. SQLite caches successful converged results when the cache is turned on |
+| Mathematics | The bisection and Brent–Dekker are available for manual, synthetic and external calculations. Optimization, adaptive sampling, interpolation, and convergence analysis are all 0.4. Integration is considered in step 0.5 |
 
-## Портативные сборки
+## Portable assemblies
 
-| Платформа | Архив | Размер архива, байт | Размер файлов после распаковки, байт |
+| Platform | Archives | Archive size, byte | File size after unpacking, byte |
 |---|---|---:|---:|
-| Linux x86_64 GNU | [tar.gz](portable/ntk-0.3.0-linux-x86_64.tar.gz) | 4 831 592 | 10 569 927 |
-| Windows x64 GNU | [zip](portable/ntk-0.3.0-windows-x64.zip) | 4 082 424 | 8 113 879 |
+| Linux x86_64 GNU | `ntk-0.3.0-linux-x86_64.tar.gz` | 4 831 592 | 10 569 927 |
+| Windows x64 GNU | `ntk-0.3.0-windows-x64.zip` | 4 082 424 | 8 113 879 |
 
-Распакуйте архив, запустите `ntk` или `ntk.exe`, откройте **Подключение решателя** и нажмите **Запустить новый расчёт**. Внутри комплектов находятся GUI, CLI, примеры профилей и русское руководство. Контрольные суммы SHA-256 лежат рядом с архивами. [Руководство Solver Connect](docs/SOLVER_CONNECT.md)
+Unpack the archive, launch `ntk` or `ntk.exe`, open **Connecting the solver** and press **Run a new calculation**. Inside the kits are GUI, CLI, profile examples and Russian manual. SHA-256 checksums lie next to the archives. [Solver Connect Management](docs/SOLVER_CONNECT.md)
 
-## Проверено
+## Checked out.
 
-- Сборка release для Linux и Windows GNU, форматирование, Clippy со всеми целями и 61 автоматический тест. Для новых адаптеров проверены неправильный код завершения, отсутствующий или испорченный файл, несходимость, неверные единицы, тайм-аут, отмена, смена модели и её зависимостей.
-- Из Linux-архива выполнены четыре расчёта рабочей точки ngspice. При входах 0, 3, 9 и 12 В делитель вернул 0, 1, 3 и 4 В. При цели 3 В CLI и GUI подобрали вход 9 В за три оценки с нулевой невязкой. Кэш был выключен. [Снимок окна](benchmarks/solver-connect-0.3/ngspice-gui.png)
-- Из обоих архивов CLI и GUI подобрали 47,530492340404 кВт для целевых 500 °C на синтетическом нагревателе за восемь оценок. Повторный одиночный запрос взял 499,75 °C из кэша. В Linux отдельно проверены очередь и продолжение после фактического прерывания через SIGINT. В Windows-сборке отдельно испытан тайм-аут дочернего процесса.
-- Проверены SHA-256 архивов и содержимое файлов после распаковки в пути с пробелами и кириллицей. Linux испытан в X11, Windows-бинарники — под Wine 10.0. Нативный прогон Windows 10/11 остаётся открытым. Результаты пакетного запуска коммерческих программ требуют отдельного испытания. [Протокол измерений](benchmarks/solver-connect-0.3/results.json)
+- Build release for Linux and Windows GNU, formatting, Clippy with all purposes and 61 automatic tests. For new adapters, the wrong completion code, missing or corrupted file, inconsistency, incorrect units, timeout, cancellation, change of model and its dependencies have been checked.
+- From the Linux archive, four ngspice workpoint calculations were performed. At 0, 3, 9, and 12 V inputs, the divider returned 0, 1, 3, and 4 V. At target 3, the CLI and GUI picked up 9 V input in three zero scoop scores. The cache was turned off. [Picture of the window](benchmarks/solver-connect-0.3/ngspice-gui.png)
+- From both archives, CLI and GUI picked up 47,5304923404 kW for the target 500°C on a synthetic heater over eight evaluations. The repeated single request took 499.75°C from the cache. Linux has separately verified the queue and continuation after the actual interruption via SIGINT. In Windows-assembly, a timeout of the child process was separately tested.
+- SHA-256 archives and file contents have been tested after unpacking in the space and Cyrillic path. Linux has been tested in X11, Windows binaries have been tested under Wine 10.0. Windows 10/11 native run remains open. Commercial batch launch results require separate testing. [Measurement protocol](benchmarks/solver-connect-0.3/results.json)
 
-Предыдущие результаты доступны в [отчёте 0.2](STATUS-0.2.md) и [отчёте 0.1](STATUS-0.1.md). Последующие модули перечислены в [дорожной карте](docs/ROADMAP.md).
+Previous results are available in [report 0.2](STATUS-0.2.md) and [report 0.1](STATUS-0.1.md), and subsequent modules are listed in [roadmap](docs/ROADMAP.md).

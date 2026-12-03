@@ -1,27 +1,27 @@
 # NTK 0.5.0 — Advanced Numerical Toolkit
 
-Версия подготовлена 2 декабря 2026 года. Откройте **Численные исследования → Гауссовский процесс / кригинг → Выполнить исследование**, чтобы получить прогноз и стандартное отклонение на пяти точках комплектного примера. Те же задания выполняет `ntk-cli study`. [Руководство и команды](docs/ADVANCED_TOOLKIT.md)
+The version was prepared on December 2, 2026. Open up. **Numerical studies → Gaussian process / kriging → Perform research**To get the forecast and standard deviation at the five points of the complete example. Same tasks do the same. `ntk-cli study`. [Leadership and teams](docs/ADVANCED_TOOLKIT.md)
 
-| Пакет | Готовые методы |
+| Package | Prepared methods |
 |---|---|
-| `ntk-surrogate` | Гауссовский процесс с фиксированным средним и обычный кригинг. Байесовская оптимизация по ожидаемому улучшению и двухуровневая оптимизация с отдельными профилями и бюджетами |
-| `ntk-sensitivity` | Элементарные эффекты Морриса и дисперсионные индексы Соболя первого и полного порядка для независимых равномерных входов |
-| `ntk-integration` | Табличное интегрирование составными правилами трапеций и Симпсона на равномерном и неравномерном шаге |
+| `ntk-surrogate` | Gaussian process with fixed average and conventional kriging. Bayesian Optimization for Expected Improvement and Two-Level Optimization with Separate Profiles and Budgets |
+| `ntk-sensitivity` | Morris Elementary Effects and First and Full Order Dispersion Indices for Independent Uniform Inputs |
+| `ntk-integration` | Table integration by compound rules of trapezoids and Simpson on uniform and uneven pitch |
 
-## Численные проверки
+## Numerical checks
 
-- Прошли 82 теста Rust, форматирование, Clippy и обе release-сборки.
-- На 31 двумерной контрольной точке прогноз и стандартное отклонение для обоих вариантов кригинга совпали с независимым расчётом SciPy с абсолютным расхождением менее 2 × 10⁻¹⁵.
-- В ngspice 44.2 байесовский поиск за 16 оценок нашёл максимум мощности 25 мВт при нагрузке 1000 Ом. На учебном нагревателе двухуровневый поиск получил 379,9 °C при 61 кВт за 34 оценки приближённой и 6 оценок основной модели.
-- Для двух независимых нагрузок абсолютная ошибка индексов Соболя при 256 оценках модели меньше 0,016 относительно аналитических долей 0,8 и 0,2. Метод Симпсона на неравномерной сетке воспроизвёл интеграл x² от 0 до 2 с абсолютной погрешностью менее 10⁻¹⁵. [Численные результаты](benchmarks/advanced-0.5/reference.json)
+- Passed 82 tests Rust, formatting, Clippy and both release-builds.
+- At 31 two-dimensional reference points, the forecast and standard deviation for both kriging variants coincided with the independent SciPy calculation, with an absolute divergence of less than 2 × 10−15.
+- In ngspice 44.2, Bayesian search for 16 ratings found a maximum power of 25 mW at a load of 1000 ohms. On the training heater, the two-level search received 379.9 °C at 61 kW for 34 approximate ratings and 6 ratings of the main model.
+- For two independent loads, the absolute error of the Sobol indices at 256 model estimates is less than 0.016 relative to the analytical fractions of 0.8 and 0.2. The Simpson method on an uneven grid reproduced the x2 integral from 0 to 2 with an absolute error of less than 10-15. [Numerical results](benchmarks/advanced-0.5/reference.json)
 
-## Портативные сборки
+## Portable assemblies
 
-| Платформа | Архив | Байты архива | Байты файлов |
+| Platform | Archives | Archive bytes | Bytes of files |
 |---|---|---:|---:|
-| Linux x86_64 | [tar.gz](portable/ntk-0.5.0-linux-x86_64.tar.gz) | 5 519 569 | 12 285 379 |
-| Windows x64 | [zip](portable/ntk-0.5.0-windows-x64.zip) | 4 729 920 | 9 583 923 |
+| Linux x86_64 | `ntk-0.5.0-linux-x86_64.tar.gz` | 5 519 569 | 12 285 379 |
+| Windows x64 | `ntk-0.5.0-windows-x64.zip` | 4 729 920 | 9 583 923 |
 
-Из обоих архивов запущены шесть новых примеров и задача сходимости из 0.4. Проверены контрольные суммы, численные ответы и сохранение JSON. В GUI Linux проведён двухуровневый поиск, в GUI Windows под Wine 10.0 выполнен кригинг. Нативное испытание Windows 10/11 остаётся открытым. [Протоколы поставки](benchmarks/advanced-0.5/packages.json) · [Окно приложения](benchmarks/advanced-0.5/desktop.png)
+From both archives, six new examples and a convergence problem from 0.4 were launched. Checksums, numerical responses, and JSON saved. GUI Linux ran a two-tier search, GUI Windows ran a Wine 10.0 cry. Windows 10/11 native test remains open. [Protocols of delivery](benchmarks/advanced-0.5/packages.json) · [Application window](benchmarks/advanced-0.5/desktop.png)
 
-Пользователь задаёт параметры ковариационного ядра и коэффициент связи двух уровней. Байесовский поиск выбирает точки из конечного набора кандидатов. Проверка COMSOL и ANSYS на лицензированных установках остаётся открытой. [Отчёт версии 0.4](STATUS-0.4.md)
+The user specifies the covariance kernel parameters and the two-level coupling coefficient. Bayesian search selects points from the finite set of candidates. COMSOL and ANSYS checks on licensed installations remain open. [Version 0.4 report](STATUS-0.4.md)

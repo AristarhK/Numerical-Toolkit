@@ -1,29 +1,15 @@
-# Numerical Toolkit 1.1.0 — Universal Engineering SDK
+# Numerical Toolkit 1.2 · Engineering Optimization
 
-NTK выполняет одни и те же численные исследования из графического приложения, командной строки и стороннего процесса через SDK. В архив входят C ABI для x64, модуль Python для ctypes, заголовок и примеры. Для первого вызова из Python выполните `python sdk/examples/root.py` из распакованного архива. [Руководство SDK](docs/SDK.md)
+Extract this directory in full to a writable location. On Windows run `ntk.exe`. In a Linux graphical session run `./ntk`. The GUI requires OpenGL. The portable kit includes SQLite, the CLI, the SDK library and examples. A native application or Python client can use the SDK. Standalone numerical studies and the supplied test heater run offline.
 
-Для адаптивного GP откройте «Численные исследования → Адаптивная иерархия GP» или выполните `ntk-cli study --job examples/studies/ahgp.json`. В архиве находятся исходные точки Benchmark 006, сравнение ошибок и описание прямого запуска COMSOL. [Суррогатное моделирование](docs/SURROGATES_1.1.md) · [COMSOL](docs/COMSOL_INTEGRATION.md)
-
-В версии 0.5 в разделе **Численные исследования** доступны гауссовские процессы и кригинг, байесовская оптимизация, расчёт с двумя уровнями точности, чувствительность Морриса и индексы Соболя. Для табличного интегрирования добавлены правила трапеций и Симпсона. [Руководство и задания 0.5](docs/ADVANCED_TOOLKIT.md)
-
-Распакуйте архив целиком в доступный для записи каталог. В Windows запустите `ntk.exe` двойным щелчком. В Linux откройте терминал в распакованном каталоге и выполните `./ntk`. Для GUI нужна графическая сессия и поддержка OpenGL. Библиотека SQLite входит в программу. Интернет, установка Rust, Java или Python и права администратора для работы NTK не требуются.
-
-Для новых математических пакетов откройте **Численные исследования**. Выберите пример, затем нажмите **Выполнить исследование**. Через консоль доступна та же операция, например `./ntk-cli study --job examples/studies/interpolate.json`. Методы, границы применимости и файлы параметров описаны в `docs/NUMERICAL_ACCELERATION.md`.
-
-Для первого автоматического внешнего расчёта выберите **Подключение решателя** и нажмите **Запустить новый расчёт**. Предустановленный профиль с синтетическим нагревателем работает сразу после распаковки. Подключение своих моделей описано в `docs/SOLVER_CONNECT.md`.
-
-В новом эксперименте выберите синтетический нагреватель или ручной ввод. GUI сохраняет вычисления в `experiments/ntk.sqlite3` рядом с программой. Чтобы продолжить, откройте нужную запись в списке экспериментов. Перед резервным копированием рабочего каталога или извлечением USB закройте приложение.
-
-Рабочий каталог для данных можно выбрать при запуске. Пример для Windows PowerShell и для Linux:
-
-```powershell
-.\ntk.exe --workspace "D:\Мои расчёты"
-```
+Open **Numerical studies** and select **Operating point**, **Tungsten: compare surrogate models**, **Pareto front (NSGA-II)** or an existing numerical preset. The same study job works in the CLI and SDK. The operating-point preset uses the packaged generic heater. For a live engineering model, supply the matching solver profile and installed solver. Read `docs/ENGINEERING_1.2.md` before using historical measurements with a live profile.
 
 ```sh
-./ntk --workspace "$PWD/Мои расчёты"
+./ntk-cli study --job examples/studies/tungsten-compare.json --workspace comparison
+./ntk-cli study --job examples/studies/nsga2.json
+./ntk-cli study --job examples/studies/operating-point.json --profile adapters/generic/profile.json --workspace heater
 ```
 
-Для демонстрации из командной строки выполните `./ntk-cli demo --output results/heater` в Linux или `.\ntk-cli.exe demo --output results/heater` в PowerShell. Команда сохраняет сравнение бисекции, Brent–Dekker и равномерного свипа на аналитической модели нагревателя. Откройте `results/heater/report.md`, чтобы посмотреть число вычислений, невязку и графики.
+In Windows use `.\ntk-cli.exe`. To place experiments on a different disk, start the GUI with `--workspace "My studies"`. In the desktop app you can reopen saved experiments in `experiments/ntk.sqlite3`. Close the application before copying the workspace. Keep checkpoint files and their sibling receipts together. The `demo --output results/heater` command still produces the synthetic heater comparison with bisection, Brent–Dekker and a uniform sweep.
 
-Основное руководство находится в `docs/USER_GUIDE_RU.md`, методы и допуски описаны в `docs/NUMERICAL_METHODS.md`, требования к платформам и инструкции для сборки — в `docs/PORTABLE_BUILD.md`.
+[User guide](docs/USER_GUIDE.md) · [SDK v1](docs/SDK.md) · [Connecting solvers](docs/SOLVER_CONNECT.md) · [Adaptive Gaussian processes](docs/SURROGATES_1.1.md) · [Platform requirements](docs/PORTABLE_BUILD.md)
