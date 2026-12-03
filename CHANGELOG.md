@@ -1,53 +1,61 @@
 # Changelog
 
-Версии следуют Semantic Versioning. До 1.0 публичные API и формат состояния могут изменяться между минорными выпусками.
+## 1.2.0 · Engineering Optimization
+
+- Added measured operating-point searches with reusable brackets, cost-aware proposals, solver receipts and resumable checkpoints.
+- Added separate interpolation and extrapolation holdouts, physical-trend GP regression, fold-level AHGP diagnostics and labelled dense CSV output.
+- Added constrained NSGA-II with min/max objectives and continuous or integer parameters through CLI, GUI and SDK v1.
+- Replayed the tungsten experiment and translated repository and portable documentation into English. [Engineering guide](docs/ENGINEERING_1.2.md)
+
+
+The versions follow Semantic Versioning. Up to 1.0, public APIs and status formats can vary between minor releases.
 
 ## 1.1.0 — Gaussian processes and COMSOL Batch
 
-- Расширены ядра и тренды GP, добавлены настройка гиперпараметров, обновление фактора и задание AHGP в CLI, GUI и SDK v1.
-- Добавлены независимая калибровка, выбор точек по бюджету, воспроизведение Benchmark 006 и сравнения на архивном нагревателе.
-- COMSOL запускается с обработкой путей Windows и отдельным окружением процесса. Доступны вызов Model Method, учёт фактических диагностик и очистка приватного входа. Промышленное испытание на лицензированной установке остаётся открытым.
-- В Rust-модуле ntk_core::mesh определён независимый контракт MeshAdapter для будущих интеграций адаптивной сетки.
+- Expanded GP kernels and trends, added hyperparameter tuning and factor updates, and exposed AHGP studies through the CLI, GUI and SDK v1.
+- Independent calibration, budget point selection, Benchmark 006 playback and archival heater comparisons are added.
+- The COMSOL adapter handles Windows paths, isolates the process environment, invokes a Model Method, captures diagnostics and cleans up its private input files. Industrial testing at a licensed facility remains open.
+- The Rust module ntk_core::mesh defines an independent MeshAdapter contract for future adaptive grid integrations.
 
 ## 1.0.0 — Universal Engineering SDK
 
-- Добавлены библиотека SDK для Linux и Windows, заголовок C, модуль Python и схемы JSON v1.
-- Через единый контракт доступны исследования, запуск и продолжение поиска корня. Проверки включают обмен между языками и четыре эталонные задачи оптимизации. [Руководство SDK](docs/SDK.md)
+- Added SDK library for Linux and Windows, header C, Python module and JSON v1 schemas.
+- Through a single contract, research is available, running and continuing to search for the root. Verifications include exchange between languages and four benchmark optimization tasks. [SDK Guidelines](docs/SDK.md)
 
 ## 0.5.0 — Advanced Numerical Toolkit
 
-- Добавлены гауссовские процессы с фиксированным или оцениваемым средним и стандартным отклонением прогноза.
-- Байесовский поиск выбирает точки по ожидаемому улучшению. Двухуровневая оптимизация учитывает дешёвую модель и поправку по высокоточным оценкам.
-- Доступны глобальная чувствительность Морриса, индексы Соболя и интегрирование таблиц. Примеры работают в GUI и CLI. [Руководство](docs/ADVANCED_TOOLKIT.md)
+- Gaussian processes with a fixed or estimated average and standard deviation of the forecast are added.
+- Bayesian search selects points for expected improvement. Two-tier optimization takes into account the cheap model and the correction of high-precision estimates.
+- Morris global sensitivity, Sobol indices and table integration are available. Examples work in GUI and CLI. [Management](docs/ADVANCED_TOOLKIT.md)
 
 ## 0.4.0 — Numerical Acceleration
 
-- Добавлены четыре пакета для оптимизации, параметрических исследований, интерполяции и анализа сходимости. Их общий исполнитель доступен из GUI и команды `ntk-cli study`.
-- Независимые точки равномерных, случайных, латинских и Sobol-планов можно запускать параллельно с раздельными рабочими каталогами.
-- Поставляются примеры заданий и моделей, включая двумерную оптимизацию нагрузки и проверку максимальной мощности в ngspice. [Документация](docs/NUMERICAL_ACCELERATION.md)
+- Added four packages for optimization, parametric studies, interpolation and convergence analysis, their common performer is available from the GUI and the `ntk-cli study` team.
+- Independent points of uniform, random, Latin and Sobol-planes can be run in parallel with separate working directories.
+- Examples of tasks and models are supplied, including two-dimensional load optimization and maximum power check in ngspice. [Documentation](docs/NUMERICAL_ACCELERATION.md)
 
 ## 0.3.0 — 2026-12-01
 
-- Добавлены Generic Solver и профили запуска COMSOL Batch и ANSYS MAPDL Batch. Профиль задаёт процесс, модель, дополнительные файлы, аргументы, единицы и формат результата.
-- CLI и GUI выполняют автоматический поиск с сохранением по точкам. CLI поддерживает одиночную оценку и последовательную очередь.
-- Появились тайм-аут, отмена процесса, раздельные журналы запусков и кэш подтверждённых результатов в SQLite.
-- Generic Solver испытан с ngspice 44.2. Объём испытаний каждой интеграции указан в [отчёте 0.3](STATUS-0.3.md).
+- Added Generic Solver and launch profiles COMSOL Batch and ANSYS MAPDL Batch. The profile specifies the process, model, additional files, arguments, units, and format of the result.
+- CLI and GUI perform automatic point-saving search. The CLI supports single assessment and sequential queueing.
+- Time-outs, process cancellations, separate launch logs and a cache of confirmed results in SQLite appeared.
+- Generic Solver is tested with ngspice 44.2 and the test volume of each integration is listed in the [report 0.3](STATUS-0.3.md).
 
 ## 0.2.0 — 2026-12-01
 
-- Добавлен desktop `ntk` на egui/eframe с рабочей областью для поиска корня. Интерфейс поддерживает русский и английский языки.
-- В desktop доступны синтетический нагреватель и ручной эксперимент. История принятых результатов отображается в таблице и на графике модуля невязки.
-- Добавлен `ntk-storage`. SQLite сохраняет полный снимок эксперимента, ожидающую точку и ревизию. При конфликте двух окон приложение предлагает перечитать запись.
-- Добавлены импорт полного JSON-состояния в SQLite через `ntk --import` и экспорт отчёта текущей ревизии в CSV и JSON. Рабочую область можно перенести ключом `--workspace`.
-- Портативные пакеты объединяют desktop и CLI. Результаты сборки и проверок для каждой платформы приведены в [отчёте 0.2](STATUS-0.2.md).
+- Added desktop `ntk` on egui/eframe with a workspace for finding the root. Interface supports Russian and English.
+- A synthetic heater and manual experiment are available in the desktop. The history of the accepted results is displayed in the table and on the graph of the non-binding module.
+- Added `ntk-storage`. SQLite saves a full snapshot of the experiment, a waiting point, and a revision. When two windows conflict, the app prompts you to reread the record.
+- Importing the full JSON state to SQLite via the `ntk --import` and exporting the current audit report to the CSV and JSON has been added. The workspace can be transferred with the `--workspace` key.
+- Portable packages combine desktop and CLI. The build and validation results for each platform are listed in the [report 0.2](STATUS-0.2.md).
 
 ## 0.1.0 — 2026-12-01
 
-- Создан независимый Cargo Workspace из пяти рабочих crates.
-- Добавлены типизированные запросы и результаты внешнего решателя с единицами, метаданными, статусом и информацией о сходимости.
-- Реализованы бисекция и Brent–Dekker, контроль входных данных, допусков и вычислительных бюджетов, история и причины остановки.
-- Добавлен сериализуемый протокол ask/tell и сохранение ручных экспериментов между запусками CLI.
-- Добавлены синтетический нагреватель, сравнение со свипом 0,5 кВт и экспорт CSV/JSON/SVG.
-- Добавлены тесты, воспроизводимые измерения и русская документация.
+- The independent Cargo Workspace is made up of five working crates.
+- Typed queries and external solver results with units, metadata, status and convergence information are added.
+- Implemented bisection and Brent–Dekker, control of input data, tolerances and computational budgets, history and reasons for stopping.
+- Added serialized ask/tell protocol and save manual experiments between CLI launches.
+- Added synthetic heater, comparison with a sweep of 0.5 kW and export CSV/JSON/SVG.
+- Tests, reproducible measurements and Russian documentation were added.
 
-Фактические результаты проверок и границы поддержки приведены в `STATUS.md`. Выпуск 0.1 не заявляет интеграцию с настоящими инженерными решателями.
+Actual test results and support boundaries are given in `STATUS.md`. Issue 0.1 does not state integration with real engineering solvers.

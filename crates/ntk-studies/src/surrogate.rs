@@ -12,6 +12,8 @@ pub(super) struct Job {
     low: Vec<Sample>,
     queries: Vec<Vec<f64>>,
     #[serde(default)]
+    validation_details: bool,
+    #[serde(default)]
     calibration: Vec<Sample>,
     #[serde(default)]
     options: Options,
@@ -21,12 +23,21 @@ pub(super) struct Job {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Active {
+    #[serde(default)]
+    acquisition: Sampling,
     /// Ordered coordinates matching the named profile inputs.
     parameters: Vec<String>,
     quantity: String,
     candidates: Vec<Vec<f64>>,
     target_rmse: f64,
     max_new_evaluations: usize,
+}
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Sampling {
+    #[default]
+    MaxUncertainty,
+    CostAware,
 }
 impl Job {
     pub fn run(
@@ -86,6 +97,22 @@ impl Job {
             solver = Some(s);
         }
         let mut evaluations = vec![];
+        let mut timings: Vec<(Vec<f64>, f64)> = vec![];
+        let widths: Vec<_> = (0..dim)
+            .map(|k| {
+                let (lo, hi) = rows
+                    .iter()
+                    .map(|r| r.point.get(k).copied().unwrap_or(f64::NAN))
+                    .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), x| {
+                        (lo.min(x), hi.max(x))
+                    });
+                if hi > lo {
+                    hi - lo
+                } else {
+                    1.
+                }
+            })
+            .collect();
         loop {
             let model = Hierarchy::fit(&rows, &self.low, &self.options, check)?;
             let radius = model.radius(&rows, &self.calibration, 0.95)?;
@@ -105,8 +132,26 @@ impl Job {
                             continue;
                         }
                         let uncertainty = model.predict(x)?.std_dev;
-                        if best.is_none_or(|(_, v)| uncertainty > v) {
-                            best = Some((x, uncertainty));
+                        let score =
+                            if matches!(a.acquisition, Sampling::CostAware) && timings.len() >= 2 {
+                                let (sum, weights) =
+                                    timings.iter().fold((0., 0.), |(s, w), (loc, t)| {
+                                        let d = x
+                                            .iter()
+                                            .zip(loc)
+                                            .zip(&widths)
+                                            .map(|((v, l), scale)| ((v - l) / scale).powi(2))
+                                            .sum::<f64>()
+                                            .sqrt();
+                                        let weight = 1. / d.max(1e-6);
+                                        (s + weight * t, w + weight)
+                                    });
+                                uncertainty / (sum / weights)
+                            } else {
+                                uncertainty
+                            };
+                        if best.is_none_or(|(_, v)| score > v) {
+                            best = Some((x, score));
                         }
                     }
                     if let Some((point, _)) = best {
@@ -124,6 +169,11 @@ impl Job {
                             point: point.clone(),
                             value: result.outputs[&a.quantity].value,
                         });
+                        if result.metadata.get("cache").is_some_and(|s| s == "miss")
+                            && result.elapsed_ms > 0
+                        {
+                            timings.push((point.clone(), result.elapsed_ms as f64 / 1000.));
+                        }
                         evaluations.push(result);
                         continue;
                     }
@@ -132,15 +182,19 @@ impl Job {
                 }
             }
             let predictions=self.queries.iter().map(|x|{
-                check()?;let p=model.predict(x)?;
+                check()?;
+                let p=model.predict(x)?;
                 Ok(json!({"mean":p.mean,"std_dev":p.std_dev,"calibrated_95":radius.map(|r|[p.mean-r,p.mean+r])}))
             }).collect::<Result<Vec<_>>>()?;
-            return Ok((
-                json!({"kind":"ahgp","report":{"selected":model.selected,"scores":model.scores,
-                "skipped":model.skipped,"cv_rmse":model.cv_rmse,"calibration_count":self.calibration.len(),
-                "calibration_radius_95":radius,"predictions":predictions,"stop":reason,"new_evaluations":evaluations.len(),"evaluations":evaluations}}),
-                complete,
-            ));
+            let mut report = json!({"selected":model.selected,"scores":model.scores,"skipped":model.skipped,
+                "cv_rmse":model.cv_rmse,"calibration_count":self.calibration.len(),"calibration_radius_95":radius,
+                "predictions":predictions,"stop":reason,"new_evaluations":evaluations.len(),"evaluations":evaluations});
+            if self.validation_details {
+                let means = model.validation_predictions(&rows, &self.low, &self.options)?;
+                report["validation"]=json!(rows.iter().zip(means).enumerate().map(|(i,(r,p))|
+                    json!({"fold":i%self.options.folds.min(rows.len()),"point":r.point,"measured":r.value,"prediction":p,"error":p-r.value})).collect::<Vec<_>>());
+            }
+            return Ok((json!({"kind":"ahgp","report":report}), complete));
         }
     }
 }

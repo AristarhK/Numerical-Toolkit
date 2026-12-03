@@ -343,6 +343,24 @@ impl ManualExperiment {
     }
 }
 
+/// Keep the OS lock until the caller has saved its last checkpoint. The sidecar
+/// remains on disk so other processes always lock the same file, even after a crash.
+pub fn lock_state(path: &Path) -> std::io::Result<fs::File> {
+    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fs::create_dir_all(parent)?;
+    }
+    let mut name = path.as_os_str().to_owned();
+    name.push(".lock");
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(name)?;
+    file.try_lock()
+        .map_err(|e| std::io::Error::other(format!("checkpoint busy: {}: {e}", path.display())))?;
+    Ok(file)
+}
 /// Writes via a unique sibling temporary file and renames only after successful sync.
 /// Use one writer per experiment; cross-process locking is outside the 0.1 scope.
 pub fn atomic_write(path: &Path, contents: &[u8]) -> Result<(), std::io::Error> {

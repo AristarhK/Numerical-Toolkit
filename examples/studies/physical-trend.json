@@ -1,0 +1,47 @@
+{
+  "kind": "compare1d",
+  "input_unit": "A",
+  "output_unit": "degC",
+  "measurement_source": "analytic_quadratic_heater",
+  "train": [
+    [
+      0,
+      20.0
+    ],
+    [
+      2,
+      28.09092974268257
+    ],
+    [
+      4,
+      51.92431975046921
+    ],
+    [
+      6,
+      91.97205845018011
+    ]
+  ],
+  "holdout": [
+    [
+      1,
+      22.08414709848079
+    ],
+    [
+      3,
+      38.01411200080599
+    ],
+    [
+      5,
+      69.90410757253369
+    ],
+    [
+      7,
+      118.06569865987188
+    ]
+  ],
+  "physical_trend": {
+    "offset": 20,
+    "coefficient": 2,
+    "exponent": 2
+  }
+}

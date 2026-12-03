@@ -1,37 +1,64 @@
-# План развития
+# Development plan
 
 ## 0.1 — Numerical Foundation
 
-Рабочий фундамент: core-контракты, бисекция и Brent–Dekker, сохраняемый ask/tell, CLI, синтетический решатель, экспорт, тесты и измерения. Результаты этого этапа сохранены в [отчёте 0.1](../STATUS-0.1.md).
+Working foundation: core contracts, bisection and Brent–Dekker, ask/tell, CLI, synthetic solver, export, tests and measurements, the results of which are stored in the [report 0.1](../STATUS-0.1.md).
 
-Следующие задачи внутри направления roots: Secant, Newton–Raphson и Ridder; для каждого — собственные условия применимости, бюджеты, диагностика и независимые эталонные задачи. Добавление методов не должно менять контракт внешнего решателя.
+The following tasks within the roots are: Secant, Newton–Raphson, and Ridder; each has its own applicability conditions, budgets, diagnostics, and independent reference tasks. The addition of methods should not change the contract of the external solver.
 
 ## 0.2 — Portable Desktop
 
-Реализованы GUI на egui/eframe, ручное продолжение экспериментов, автоматический запуск синтетического нагревателя, таблица и график. SQLite хранит историю и ожидающую точку. Рабочую область и каталог экспорта выбирает пользователь. Полное JSON-состояние CLI можно импортировать через `--import`. Подготовлены способы упаковки GUI вместе с CLI для Linux x86_64 и Windows x64. Подтверждённые платформы, результаты запуска и размеры приведены в [отчёте 0.2](../STATUS-0.2.md).
+Implemented GUI on egui/eframe, manual continuation of experiments, automatic start of synthetic heater, table and graph. SQLite stores the history and waiting point. Workspace and export directory is selected by the user. Full JSON state CLI can be imported through `--import`. Prepared packing methods GUI together with CLI for Linux x86_64 and Windows x64. Approved platforms, launch results and dimensions are given in [report 0.2](../STATUS-0.2.md).
 
 ## 0.3 — Solver Connect
 
-Реализованы Generic Solver, COMSOL Batch и MAPDL Batch, последовательная очередь, отмена, тайм-ауты и кэш. В CLI и GUI доступен автоматический поиск корня. Generic Solver прошёл проверку на ngspice 44.2. Для COMSOL и MAPDL проверен процессный протокол. Для завершения верификации этих двух интеграций нужны прогоны на лицензированных установках с контрольными моделями. [Отчёт 0.3](../STATUS-0.3.md)
+Generic Solver, COMSOL Batch and MAPDL Batch have been implemented, sequential queue, cancellation, timeouts and cache. Automatic root search is available in CLI and GUI. Generic Solver has been tested on ngspice 44.2. Process protocol has been tested for COMSOL and MAPDL. To complete the verification of these two integrations, run reference models on licensed installations. [Report 0.3](../STATUS-0.3.md)
 
 ## 0.4 — Numerical Acceleration
 
-Реализованы перечисленные ниже методы. Внешние исследования доступны через GUI и `ntk-cli study`. Независимые точки свипа выполняются через пул Rayon. [Руководство](NUMERICAL_ACCELERATION.md) · [Протокол 0.4](../STATUS-0.4.md)
+External studies are available through the GUI and `ntk-cli study`. Independent sweep points are performed through the Rayon pool. [Study guide](NUMERICAL_ACCELERATION.md) · [Protocol 0.4](../STATUS-0.4.md)
 
-- `ntk-optimize`: Golden Section и Brent Minimization, затем Nelder–Mead, Powell, L-BFGS-B, Differential Evolution, CMA-ES; границы, min/max и бюджет.
-- `ntk-sampling`: Uniform/Random, LHS, Sobol и Adaptive Sweep. Локальная ошибка интерполяции не гарантирует обнаружение всех особенностей неизвестной функции.
-- `ntk-interpolation`: линейная интерполяция, сплайны, PCHIP, регрессия, Чебышёв, МНК и RBF.
-- `ntk-convergence`: Richardson, GCI, наблюдаемый порядок, пространственная/временная сходимость и чувствительность к настройкам.
-- Параллельное исполнение независимых задач; nalgebra и Rayon вводятся там, где они требуются алгоритму.
+- `ntk-optimize`: Golden Section and Brent Minimization, followed by Nelder–Mead, Powell, L-BFGS-B, Differential Evolution, CMA-ES; Boundaries, min/max and budget.
+- `ntk-sampling`: Uniform/Random, LHS, Sobol, and Adaptive Sweep. Local interpolation error does not guarantee the detection of all features of an unknown function.
+- `ntk-interpolation`: linear interpolation, splines, PCHIP, regression, Chebyshev, least squares and RBF.
+- `ntk-convergence`: Richardson, GCI, observable order, spatial/temporal convergence and sensitivity to settings.
+- Parallel execution of independent tasks; nalgebra and Rayon are entered where they are required by the algorithm.
 
 ## 0.5 — Advanced Numerical Toolkit
 
-Выполнены регрессия гауссовским процессом и обычный кригинг, байесовская оптимизация по ожидаемому улучшению, двухуровневая оптимизация с GP-поправкой и глобальная чувствительность Морриса и Соболя. Реализовано табличное численное интегрирование. Для Anderson/Aitken нужен контракт итерационного отображения, а для регуляризации обратных задач — оператор наблюдения, модель шума и критерий выбора регуляризации. Эти возможности остаются перспективными. [Описание методов](ADVANCED_TOOLKIT.md) · [Протокол 0.5](../STATUS-0.5.md)
+Gaussian process regression and conventional kriging, Bayesian optimization for expected improvement, two-tier optimization with GP correction and global sensitivity of Morris and Sobol. Table numerical integration is implemented. Anderson/Aitken requires an iterative mapping contract, and to regularize inverse tasks requires an observation operator, a noise model and a regularization selection criterion. These capabilities remain promising. [Description of methods](ADVANCED_TOOLKIT.md) · [Protocol 0.5](../STATUS-0.5.md)
 
 ## 1.0 — Universal Engineering SDK
 
-SDK v1 предоставляет C ABI, интерфейс Rust, опциональный модуль Python и схемы JSON. Поддерживаются все типы численных исследований и пошаговый поиск корня. Верификация охватывает аналитические задачи, пакетные расчёты и вызов готовой библиотеки C- и Python-клиентами. [Руководство SDK](SDK.md) · [Протокол 1.0](../STATUS.md)
+SDK v1 provides ABI C, Rust interface, optional Python module and JSON schemas. All types of numerical research and step-by-step root search are supported. Verification covers analytical problems, batch runs and calls to the finished library by C- and Python clients. [SDK Guidelines](SDK.md) · [Protocol 1.0](../STATUS.md)
 
-## Критерии готовности
+## Release criteria
 
-Этап считается выполненным по работающим сценариям и доказательствам: тесты, форматирование, clippy, сборка, воспроизводимые примеры, измерения и актуальная документация. Объявление модуля или успешная синтетическая задача не подтверждают промышленную интеграцию либо физическую валидацию.
+Each milestone requires a runnable example, tests, formatting, Clippy, a portable build and recorded measurements. Industrial integration also requires validation with the corresponding external solver and model.
+
+## 1.1 · Surrogate modeling
+
+Shipped GP kernels, trend estimation, ARD, incremental updates, fold-local tuning, hierarchical model selection, independent interval calibration and budgeted active sampling. [Evidence and limitations](SURROGATES_1.1.md)
+
+## Engineering Optimization and subsequent releases
+
+| Version | Capability | Status | Acceptance criterion |
+|---|---|---|---|
+| 1.2 | Measured operating point | Implemented | Restore both endpoints and continue a verified Brent step after a crash without a duplicate solve |
+| 1.2 | Small-sample surrogate comparison | Implemented | Separate measured interpolation and extrapolation errors, and label all rows in a dense sweep |
+| 1.2 | NSGA-II and constrained Pareto front | Implemented | Check feasibility, nondominance, coverage of a known front and the evaluation budget |
+| Follow-up to 1.2 | NSGA-III | Planned | Verify reference-direction coverage on a many-objective DTLZ problem |
+| Follow-up to 1.2 | MOEA/D | Planned | Compare a decomposition front to an independently computed reference at equal budget |
+| Follow-up to 1.2 | Multi-objective Bayesian optimization | Planned | Demonstrate feasible hypervolume improvement on held-out evaluations |
+| Follow-up to 1.2 | Constrained Bayesian optimization | Planned | Check feasibility predictions and count objective and constraint evaluations separately |
+| Follow-up to 1.2 | Robust optimization | Planned | Verify worst-case or risk-quantile performance on independent perturbations |
+| Follow-up to 1.2 | Trust-region optimization | Planned | Check radius updates, acceptance and bounded convergence against reference problems |
+| 1.2 and follow-up | Mixed and conditional variables | Continuous and integer coordinates supported in NSGA-II. Categorical and conditional variables planned | Enforce integral coordinates now. Test inactive branches and categorical choices before shipping them |
+| 1.3 | PlasmaMesh and adaptive fidelity | Interface prepared | Run a real mesh adaptation, track model/mesh identities, check discretization error and verify accuracy versus cost |
+| 1.4 | Distributed execution | Planned | Recover interrupted remote jobs, deduplicate results and enforce license/concurrency limits |
+| Later research | POD/ROM | Planned | Build a basis on training snapshots and validate projection and output errors on independent full-order solutions |
+| Later research | Automatic algorithm selection across study types | Planned | Compare selection with fixed methods using held-out problem families and equal budgets |
+
+For 1.9 we propose integrating POD/ROM and automatic method selection into an opt-in workflow, subject to independent validation of both capabilities above. For 2.0 we propose validating the complete local and distributed workflow on reference engineering problems, with a documented upgrade path for saved 1.x studies and SDK clients. These are planning targets. No release date has been set.
+
+Each shipped method needs a normal CLI/GUI/SDK entry point, a portable example, regression coverage and an independent numerical check. [1.2 acceptance](ENGINEERING_1.2.md)

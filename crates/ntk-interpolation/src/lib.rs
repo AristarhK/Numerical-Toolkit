@@ -80,6 +80,26 @@ impl Interpolant {
             slopes,
         })
     }
+    /// Continue with the tangent at the nearest endpoint for a labelled extrapolation.
+    pub fn evaluate_extended(&self, x: f64) -> Result<f64> {
+        let last = self.nodes.len() - 1;
+        let edge = if x < self.nodes[0][0] {
+            0
+        } else if x > self.nodes[last][0] {
+            last
+        } else {
+            return self.evaluate(x);
+        };
+        let other = if edge == 0 { 1 } else { last - 1 };
+        let [a, y] = self.nodes[edge];
+        let slope = self.slopes.as_ref().map_or_else(
+            || (self.nodes[other][1] - y) / (self.nodes[other][0] - a),
+            |m| m[edge],
+        );
+        let result = y + slope * (x - a);
+        ensure!(result.is_finite(), "nonfinite tangent extrapolation");
+        Ok(result)
+    }
     pub fn evaluate(&self, x: f64) -> Result<f64> {
         ensure!(
             x.is_finite() && x >= self.nodes[0][0] && x <= self.nodes[self.nodes.len() - 1][0],

@@ -1,72 +1,32 @@
-# Архитектура NTK
+# Numerical Toolkit architecture
 
-Три новых пакета отделены от решателей и графического интерфейса. `ntk-surrogate` строит вероятностную модель и выбирает кандидатов, `ntk-sensitivity` формирует план и анализирует ответы, `ntk-integration` вычисляет квадратуру по таблице. Проверку единиц, работу с двумя профилями и исполнение точек выполняет `ntk-studies`.
-
-NTK — независимый инструмент выбора и проверки численных экспериментов. Он не решает уравнения FEM/CFD и не зависит от других пользовательских репозиториев. Численное ядро получает скалярные результаты через ask/tell; способ получения этих результатов находится за пределами алгоритма.
-
-## Состав версии 1.0
+The portable application runs on one workstation. The GUI, CLI and SDK call `ntk-studies::execute`. JSON jobs have a tagged `kind` and use the same numerical implementation on all three entry points. The CLI supplies a progress callback and keeps stdout available for the final JSON. The GUI runs studies on a worker thread and saves results under the selected workspace. ABI v1 returns the result to the calling process.
 
 ```text
-ntk-gui ──► ntk-storage ──► ntk-runtime ──► ntk-roots
-   │                            │
-   ├───────────────────────────►│
-   │                            └─────────► ntk-core
-   └──────► ntk-adapters ─────────────────► ntk-core
-ntk-adapters ──► ntk-storage, ntk-runtime
-ntk-cli ──► ntk-runtime, ntk-roots, ntk-adapters, ntk-core
-ntk-sdk ──► ntk-roots, ntk-studies
-ntk-gui, ntk-cli ──► ntk-studies ──► ntk-adapters, ntk-optimize, ntk-sampling,
-                                 ntk-interpolation, ntk-convergence, ntk-surrogate,
-                                 ntk-sensitivity, ntk-integration
+GUI (eframe) ──┐
+CLI ───────────┼── ntk-studies ── numerical crates
+C/Python SDK ──┘         │        roots, optimize, interpolation, surrogate,
+                         │        sampling, sensitivity, integration, convergence
+                         ├── ntk-runtime ── ask/tell state, atomic file replacement
+                         └── ntk-adapters ── ntk-core request/result validation
+                                  ├── ntk-storage ── bundled SQLite
+                                  └── local child process in a private run directory
 ```
 
-`ntk-core` определяет типизированный контракт `Solver`, параметры, единицы, запросы, результаты и проверки корректности. `ntk-roots` зависит от Serde и thiserror, а не от GUI, ОС или конкретного решателя. Он не запускает процессы и не работает с файлами.
+## From job to measurement
 
-`ntk-runtime` соединяет алгоритм с `Solver` или ручным вводом. Ответ алгоритма — либо следующая точка, либо законченный отчёт. Runtime сохраняет состояние эксперимента и экспортирует историю. CLI отвечает за аргументы, сообщения об ошибках и пути.
+A batch profile declares model identity, input and output names, units, executable, resources and output format. The adapter hashes its inputs, stages private files and starts a process with explicit arguments. A successful exit, a valid status, convergence and finite outputs in the declared units are required before accepting a measurement. The numerical crates receive coordinates and scalar results. Adapters implement the exchange for Generic Solver, COMSOL Batch and MAPDL Batch. [Solver contract](SOLVER_INTERFACE.md) · [Profile guide](SOLVER_CONNECT.md)
 
-`ntk-adapters` содержит синтетический нагреватель и пакетный адаптер. Последний проверяет профиль, копирует модель, запускает процесс и принимает его результаты через файлы. Успешные вычисления могут сохраняться в таблице `solver_cache` в той же базе SQLite.
+The operating-point study queries compatible measurements from SQLite, selects or requests a bracket and drives the existing Brent–Dekker ask/tell session. Before requesting a new point it saves its intent to a locked checkpoint. A verified receipt records the input and result independently of cache settings. The next run can finish committing that step after a process interruption. An interrupted attempt without a receipt remains visible. Cached and launched requests are counted separately.
 
-`ntk-gui` создаёт нативное окно через eframe. Форма задаёт параметры `ManualExperiment`. Ручное подтверждение и синтетический расчёт используют общий runtime. Для таблицы, графика и экспорта GUI берёт одни и те же вычисления из сохранённого эксперимента. Клиенту доступны два набора подписей, RU и EN.
+`solver run` uses `ntk-runtime::ManualExperiment` to persist a scalar search. The same runtime drives manual measurements. A pending point, method, tolerances, units, revision and evaluation history survive serialization. Loading the legacy state replays its transcript and checks consistency. The desktop catalogue stores experiments and their snapshots in SQLite. The numerical solver cache is a separate table in the same database.
 
-`ntk-storage` использует rusqlite со встроенной SQLite. Файл `<workspace>/experiments/ntk.sqlite3` хранит записи экспериментов. Каждая запись содержит название, ревизию, настройки, служебные поля для списка и полный JSON-снимок в BLOB. Список сортируется по последнему изменению. При открытии SQLite проверяются идентификатор приложения и версия схемы. Прочитанный снимок проходит проверку runtime и сверку со служебными полями. Лимит одного снимка составляет 16 МиБ.
+## Numerical responsibilities
 
-Новая точка и вся принятая до неё история сохраняются одной транзакцией. `update(id, expected_revision, ...)` проверяет ревизию внутри SQLite-транзакции. При одновременных изменениях одна транзакция фиксирует новую ревизию, а клиент со старой ревизией получает конфликт и может перечитать актуальную запись. UI принимает новое состояние только после успешной записи. Ключ `ntk --import` переносит полный файл состояния CLI через проверку runtime в новую SQLite-запись.
+`ntk-roots` implements bisection and safeguarded Brent–Dekker. `ntk-optimize` implements bounded optimization and NSGA-II. `ntk-interpolation` provides interpolants and least-squares approximation. `ntk-surrogate` implements GP regression and validation-based hierarchy selection. The remaining numerical crates build sampling designs, estimate sensitivity, integrate tabulated data and assess refinement. Unit conversion, scheduling, external process control and GUI state stay outside these numerical routines.
 
-`ntk-studies` выполняет задания GUI и CLI. Пакет связывает семь математических библиотек с табличными данными и пакетными решателями. Внутри `ntk-interpolation` используется nalgebra для SVD, внутри `ntk-studies` — Rayon для параллельных свипов. Один работник обслуживает последовательность точек со своим подключением к SQLite.
+`ntk-studies` combines these pieces. Independent samples may use a bounded local Rayon pool. Dependent root or active-learning steps wait for the preceding measurement. The mesher interface in `ntk-core` exchanges file paths, digests and units with optional providers. The binary can run without PlasmaMesh.
 
-## Ask/tell и границы ответственности
+## Future external workers
 
-1. Создать сессию с методом, границами и допусками.
-2. `ask()` выдаёт точку; повторный вызов до ответа возвращает ту же точку.
-3. Получить значение через решатель или ввод человека.
-4. `tell(x, value)` проверяет соответствие ожидающей точке и конечность числа, обновляет историю и состояние.
-5. Сохранить эксперимент. Завершение процесса не завершает эксперимент.
-
-Сериализация охватывает состояние алгоритма, ожидающую точку, настройки, полные принятые `EvaluationResult` с единицами/метаданными и неуспешные автоматические попытки. Схема состояния имеет номер 1. Загрузка проверяет инварианты и воспроизводит численный transcript: корректный JSON ещё не означает корректный эксперимент. Формат версии 0.1 предназначен для локального возобновления; стабильный долгосрочный SDK появится позднее.
-
-Сохранение CLI-файла выполняется через временный файл рядом с целевым, синхронизацию содержимого и переименование. Это уменьшает риск частичной записи; не является полной защитой от сбоя питания/файловой системы USB. Размер загружаемого состояния ограничен 16 МиБ. Алгоритмический JSON/CSV-экспорт содержит невязки; исходные выходы и единицы сохраняются в файле эксперимента.
-
-Для каждого JSON-файла, переданного CLI через `--state`, CLI удерживает системную блокировку в соседнем файле `.lock` на время изменения состояния. Проверка ревизий применяется к SQLite-записям.
-
-Runtime поддерживает кооперативную паузу автоматического цикла между синхронными вызовами `Solver`. Она сохраняет возможность продолжить ту же сессию. Пакетный адаптер поддерживает остановку работающей группы процессов и тайм-аут. CLI ведёт последовательную очередь. NTK 0.4 выполняет независимые точки свипа через пул Rayon. Автоматические неуспешные попытки учитываются в общем лимите внешних вычислений; неверный ручной ввод не считается выполненным расчётом.
-
-## Численная достоверность
-
-Алгоритм не получает значение целевой функции от неуспешного или несошедшегося расчёта. Невязка и размер скобки — разные показатели. Знак на концах гарантирует корень только при непрерывности функции. Сужение скобки у разрыва не доказывает существование корня. Эта предпосылка остаётся ответственностью постановки задачи.
-
-Единицы хранятся явно, но автоматического анализа размерностей и конвертации единиц пока нет. Адаптер обязан проверить принятую систему единиц.
-
-## Расширение без фиктивных модулей
-
-| Этап | Новые компоненты |
-|---|---|
-| 0.3 | Generic-процессный адаптер, COMSOL Batch, MAPDL Batch, очередь и кэш |
-| 0.4 | `ntk-optimize`, `ntk-sampling`, `ntk-interpolation`, `ntk-convergence`, nalgebra и Rayon по необходимости |
-| 0.5 | `ntk-surrogate`, `ntk-sensitivity`, `ntk-integration` и двухуровневая оптимизация |
-| 1.0 | `ntk-sdk`, C ABI v1, версионированный протокол JSON и Python ctypes |
-
-Будущий кэш обязан включать модель и её хеш, параметры с единицами, настройки Study/решателя, точность, версию адаптера и запрошенные выходы. Совпадения параметров недостаточно. В 0.1 кэш внешних расчётов не реализован.
-
-## Портативность
-
-Основная программа работает без интерпретатора и сети. Пути задаются пользователем и не содержат закреплённой буквы диска. Состояния и результаты сохраняются в выбранные каталоги. Linux и Windows собираются отдельно; реальная поддержка платформы подтверждается сборкой и проверкой на ней. На текущей машине проверяется Linux, а статус Windows фиксируется отдельно.
+Release 1.4 is planned to let an independent executor accept versioned evaluation requests and return verified results. This requires matching model and executable identities, tracking attempts, recovering lost workers, handling cancellation and respecting solver license limits. Today the portable application's adapter starts and supervises a local process. Persistent COMSOL server sessions and distributed work queues have separate lifecycle and verification requirements. [Roadmap](ROADMAP.md)

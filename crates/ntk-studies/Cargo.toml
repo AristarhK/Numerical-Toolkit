@@ -19,3 +19,6 @@ rayon.workspace = true
 ntk-surrogate.workspace = true
 ntk-sensitivity.workspace = true
 ntk-integration.workspace = true
+ntk-roots.workspace = true
+ntk-runtime.workspace = true
+csv = "1.3"

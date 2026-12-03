@@ -1,14 +1,12 @@
-# Сравнение NTK с SciPy
+# NTK and SciPy root-finding comparison
 
-Фактический запуск: 2026-12-01T02:21:18.987790+03:00 (Europe/Moscow); SciPy 1.17.0; Python 3.12.14.
+Run 2026-12-01T02:21:18.987790+03:00 (Europe/Moscow), SciPy 1.17.0, Python 3.12.14.
 
-Это необязательная проверка разработки. Python и SciPy не нужны для запуска NTK.
-Все задачи аналитические; нагреватель — синтетическая модель, без физической валидации.
+These development checks use analytical functions and a synthetic heater.
+Both implementations use xtol=1e-10 and rtol=1e-12. NTK uses f_abs_tol=0, at most 200 iterations and 400 evaluations.
+SciPy maxiter bounds iterations. Evaluation counts were checked after each run.
 
-`xtol=1e-10`, `rtol=1e-12`, NTK `f_abs_tol=0`, не более 200 итераций и 400 вычислений.
-У SciPy `maxiter` ограничивает итерации; число вычислений проверено после запуска.
-
-| Задача | Алгоритм | Корень | Абс. ошибка | Невязка | Вычислений | Остановка |
+| Problem | Algorithm | Root | Absolute error | Residual | Evaluations | Stop |
 |---|---|---:|---:|---:|---:|---|
 | quadratic | scipy.bisect | 1.41421356232604 | 4.706e-11 | -1.331e-10 | 37 | converged |
 | quadratic | scipy.brentq | 1.414213562373136 | 4.130e-14 | 1.172e-13 | 9 | converged |
@@ -23,17 +21,15 @@
 | heater | ntk.bisection | 47.53049234041191 | 7.901e-12 | 6.469e-11 | 42 | bracket_tolerance |
 | heater | ntk.brent | 47.53049234040402 | 7.105e-15 | 0.000e+00 | 9 | residual_tolerance |
 
-Проверено 12 результатов относительно аналитических значений и 12 попарных сравнений NTK с обоими методами SciPy. Все прошли.
+All 12 analytical checks and 12 paired SciPy comparisons passed.
 
-Номинальные допуски одинаковы, однако методы используют разные соглашения об остановке и выборе возвращаемой точки. Бисекция SciPy возвращает середину, NTK — вычисленную точку с меньшей невязкой внутри интервала; NTK ограничивает полную ширину интервала. Одинаковое число вычислений не требуется. Нулевая вычисленная невязка может завершить метод даже при `f_abs_tol=0` и не доказывает нулевую погрешность аргумента.
+The methods use different stopping and return conventions. SciPy bisection returns the midpoint. NTK returns the evaluated point with the smaller residual in its bracket and bounds the full bracket width. An exact floating-point zero can stop the search even with f_abs_tol=0. The argument error bound assumes continuity and reliable signs.
 
-Граница ошибки NTK условна: непрерывность и надёжные знаки значений функции. Сравнение этих гладких задач не сертифицирует произвольные функции, внешние решатели или обнаружение разрывов. Время выполнения между Python и NTK не сравнивается.
-
-Повторить из корня репозитория (SciPy требуется только этому скрипту):
+Reproduce from the source directory with SciPy installed:
 
 ```sh
 python3 scripts/validate-scipy.py --binary target/release/ntk-cli
 ```
 
-Проверенный бинарник: `target/release/ntk-cli`; SHA-256 `fc2f9e7a86f3f8627378f5455d25637fc0be50eb625432560ffcda26b6c77119`.
-Численные данные и точные параметры сохранены в `reference-scipy.json`.
+Tested binary: `target/release/ntk-cli`; SHA-256 `fc2f9e7a86f3f8627378f5455d25637fc0be50eb625432560ffcda26b6c77119`.
+Numerical data and parameters are recorded in `reference-scipy.json`.

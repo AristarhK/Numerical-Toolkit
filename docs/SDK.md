@@ -1,12 +1,10 @@
-# NTK 1.0 — программный интерфейс
+# Engineering SDK · ABI v1
 
-Портативный архив содержит библиотеку для 64-разрядного процесса, заголовок C, модуль Python, примеры вызова и две схемы JSON. Linux использует `libntk_sdk.so`, Windows использует `ntk_sdk.dll`. Вызов выполняется синхронно в процессе клиента. Табличные методы работают в памяти. Для задания, связанного с внешней моделью, SDK использует те же профили, отдельные процессы и SQLite, что и CLI.
+The portable archive includes a native library for x64 processes, a C header, a Python ctypes module, two request/response schemas and runnable examples. The CLI, GUI and SDK call the same study engine. NTK 1.2 adds `operating_point`, `compare1d` and `nsga2` job types while retaining the v1 envelope and root protocol. [Engineering studies](ENGINEERING_1.2.md) · [GP studies](SURROGATES_1.1.md)
 
-Исследование `ahgp` и расширенный `gaussian_process` доступны через ту же операцию `study`. [Руководство 1.1](SURROGATES_1.1.md)
+## First call
 
-## Первый вызов
-
-В каталоге распакованного архива Linux выполните команды ниже. Пример C интегрирует x² на [0, 2] и выводит JSON с результатом 8/3. Пример Python решает x² − 2 = 0 с помощью Brent–Dekker.
+Run from the extracted Linux kit. The C example integrates x² on [0,2] and returns 8/3. Python uses Brent–Dekker for x²−2.
 
 ```sh
 cc -std=c99 -I sdk/include sdk/examples/study.c -L. -lntk_sdk -Wl,-rpath,'$ORIGIN' -o ntk-example
@@ -14,58 +12,42 @@ cc -std=c99 -I sdk/include sdk/examples/study.c -L. -lntk_sdk -Wl,-rpath,'$ORIGI
 python3 sdk/examples/root.py
 ```
 
-В Windows для сборки MinGW используйте команду ниже из каталога распакованного архива. DLL находится рядом с собранным клиентом. В собственном MSVC-комплекте, созданном `scripts/package-portable.ps1`, используйте `cl /I sdk\include sdk\examples\study.c sdk\lib\ntk_sdk.lib /Fe:ntk-example.exe`.
+In an MSVC developer command prompt, use `cl /I sdk\include sdk\examples\study.c sdk\lib\ntk_sdk.lib /Fe:ntk-example.exe`. For a MinGW kit with its GNU import library, use `gcc -std=c99 -I sdk/include sdk/examples/study.c -Lsdk/lib -lntk_sdk -o ntk-example.exe`. Keep the library next to the client executable. On Linux the library is `libntk_sdk.so`. On Windows it is `ntk_sdk.dll`.
 
-```powershell
-gcc -std=c99 -I sdk/include sdk/examples/study.c -Lsdk/lib -lntk_sdk -o ntk-example.exe
-.\ntk-example.exe
-python sdk/examples/root.py
-```
-
-Добавьте `sdk/python` в путь импорта Python 3.8 или новее. Модуль использует стандартный `ctypes`. При сохранении структуры архива `Toolkit()` сам находит библиотеку. При отдельной установке передайте полный путь в `Toolkit(library=...)`.
+Add `sdk/python` to your Python 3.8+ import path. With the original directory layout `Toolkit()` locates the library automatically. For a separate installation use `Toolkit(library=...)`.
 
 ```python
+import json
+from pathlib import Path
 from ntk import Toolkit
 ntk = Toolkit()
-job = {"kind": "integrate", "method": "simpson", "nodes": [[0, 0], [1, 1], [2, 4]]}
+job = json.loads(Path("examples/studies/nsga2.json").read_text())
 answer = ntk.study(job)
-print(answer["report"]["report"]["integral"])
+print(answer["report"]["report"]["front"])
 ```
 
-## Граница совместимости
+## Ownership and errors
 
-В 1.x поддерживаются имена, соглашение о вызове и типы трёх символов из `sdk/include/ntk.h`, протокол JSON v1 и методы `Toolkit.execute`, `study`, `root_start`, `root_tell`. Для Rust предусмотрены `ntk_sdk::execute_json(&[u8]) -> String` и `ntk_sdk::ABI_VERSION`. Нижележащие crates используются внутри этой границы. Изменение смысла обязательного поля, кода ошибки или правила владения памятью требует нового major ABI. Приложения читают нужные поля ответа и допускают дополнительные поля. Состояние корня сохраняется как непрозрачный JSON-объект целиком.
-
-| Функция C | Результат и владение |
+| C symbol | Contract |
 |---|---|
-| `ntk_abi_version()` | Возвращает число 1 для ABI v1. Проверьте его при загрузке |
-| `ntk_execute_v1(data, len)` | Принимает читаемый массив из `len` байт UTF-8. Возвращает указатель на отдельную строку JSON с завершающим нулём. Длина входа передаётся явно |
-| `ntk_free_v1(response)` | Освобождает исходный указатель, полученный от той же библиотеки. Каждый ответ освобождается один раз. Для NULL вызов пустой |
+| `ntk_abi_version()` | Returns 1. Check before invoking other functions |
+| `ntk_execute_v1(data, len)` | Takes a readable buffer of exactly len UTF-8 bytes. Returns a separately owned, NUL-terminated JSON response |
+| `ntk_free_v1(response)` | Frees that response once using the same library. Accepts NULL |
 
-Результат остаётся доступным до освобождения. Один вызов не перезаписывает ответ другого потока. Для независимых опытов с внешними решателями можно выбирать отдельные рабочие каталоги. Ошибки вычисления передаются в ответе. Граница C перехватывает раскрутку стека при внутренней панике Rust. Размер доступной памяти и тайм-ауты внешних процессов зависят от окружения.
+A call runs synchronously on the caller's thread. Each response remains valid until freed. Separate calls may run concurrently. Isolate workspaces when studies write to the same filenames. The Rust FFI boundary catches unwinding panics and returns structured errors where possible. Follow the input-pointer and ownership rules in `sdk/include/ntk.h`.
 
-## Форматы обмена v1
+## JSON protocol
 
-Все сообщения кодируются в UTF-8. Координаты и значения — конечные числа двойной точности. Число версии записывается целым литералом `1`. Формы конвертов заданы в `sdk/schema/request-v1.json` и `sdk/schema/response-v1.json`. Тип задания, единицы и численные ограничения описаны в руководствах методов.
+Every request has integer `version: 1` and `op`. Pass finite double-precision coordinates and values. Responses contain either `ok:true` and `result`, or `ok:false` and an `error` object. The Python wrapper raises `NtkError` on an SDK error. Numerical budget exhaustion can produce a valid report with `complete:false`. Preserve the entire opaque root state across calls and accept additional response fields.
 
-| Операция | Обязательные поля помимо `version` и `op` | Поля результата |
+| Operation | Inputs | Result |
 |---|---|---|
-| `study` | `job` — обычный объект задания `ntk-cli study` | `complete` и `report`. Отчёт структурно совпадает с JSON CLI и содержит исходный `study` |
-| `root_start` | `method` равен `bisection` или `brent_dekker`. `bounds` содержит нижнюю и верхнюю границы | `next` — следующая координата, `state` — продолжение, `report` — история и статус |
-| `root_tell` | `state` из предыдущего ответа, запрошенная координата `x` без округления и значение функции `value` | Та же форма, что у `root_start`. При `next: null` читайте `report.stop_reason` и `report.residual` |
+| `study` | `job` as used by the CLI, optional `workspace` and `profile` | `complete` and the same structured `report` as the CLI, including the original study |
+| `root_start` | `method` (`bisection` or `brent_dekker`), ordered `bounds` and optional `options` | `next`, `state` and a numerical `report` |
+| `root_tell` | Previous `state`, exact requested `x` and function `value` | Same response shape. At `next:null` inspect `report.stop_reason` and `report.residual` |
 
-В `study` можно задать `workspace` и `profile`. Рабочий каталог по умолчанию совпадает с текущим каталогом процесса. Относительный путь профиля SDK отсчитывает от `workspace`, а путь к модели в профиле — от каталога профиля. При передаче задания из другой рабочей области удобно использовать абсолютный путь к профилю. Библиотека возвращает отчёт в память. Клиент сам выбирает файл для его сохранения.
+For SDK study calls the default workspace is the process working directory. Relative profile paths resolve against the workspace, and model paths against the profile's directory. Malformed requests return `invalid_request`, unknown protocol versions return `unsupported_version` and failed study or root operations return `calculation_error`. A valid study stopped by its budget returns a successful envelope with `complete:false`. The C caller owns each returned UTF-8 response and releases it with `ntk_free_v1`. The schemas live in `sdk/schema/request-v1.json` and `sdk/schema/response-v1.json`.
 
-В `root_start` необязательный объект `options` целиком задаёт `x_abs_tol`, `x_rel_tol`, `f_abs_tol`, `max_iterations` и `max_evaluations`. Без него действуют значения 10⁻⁸, 10⁻¹⁰, 10⁻⁸, 100 и 200 соответственно. Для возобновления сохраните весь `state` с полной точностью чисел. SDK проверяет историю перед принятием ответа. Повторный вызов с тем же состоянием и значением даёт тот же результат.
+## External mesher interface
 
-```json
-{"version":1,"op":"study","job":{"kind":"integrate","method":"simpson","nodes":[[0,0],[1,1],[2,4]]}}
-```
-
-Успешный ответ содержит `version`, `ok: true`, `result`. Достижение бюджета может вернуть успешный ответ с `complete: false` либо причиной остановки в отчёте. При ошибке ответ содержит `ok: false` и объект `error` с полями `code` и `message`. Код `invalid_request` означает некорректный конверт, `unsupported_version` — неизвестную версию, `calculation_error` — неподходящее задание, состояние или отказ решателя. `internal_error` обозначает перехваченную внутреннюю панику на границе C. Python передаёт эти коды в `NtkError.code`.
-
-Интерполяция, аппроксимация, анализ сходимости и интегрирование принимают таблицы. Гауссовский процесс принимает наблюдения и запросы. Оптимизация, свипы, планы выборки и глобальная чувствительность используют профиль внешнего решателя. Для двухуровневой оптимизации указываются два профиля. [Задания и отчёты 0.4](NUMERICAL_ACCELERATION.md) · [Задания и отчёты 0.5](ADVANCED_TOOLKIT.md) · [Формат обмена с процессом решателя](SOLVER_CONNECT.md)
-
-## Интерфейс адаптации сетки
-
-В Rust доступен `ntk_core::mesh::MeshAdapter`. Вход `AdaptMesh` описывает исходный файл с форматом, единицами длины и SHA-256, геометрические параметры с единицами, целевой размер и бюджет элементов. Реализация проверяет запрос, создаёт новый файл в каталоге оценки и возвращает `MeshArtifact`. Получатель сверяет фактический digest и указывает файл в `resources` профиля решателя. Поэтому кэш существующего batch-адаптера учитывает содержимое сетки. Реализацию конкретного генератора можно поставлять отдельно. PlasmaMesh в поставку NTK не входит.
+The Rust `MeshAdapter` trait in `ntk-core` takes an `AdaptMesh` request and working directory and returns a `MeshArtifact`. Declare the input mesh path, format, SHA-256, length unit, named geometry parameters, target size in the same length unit and element budget. The provider creates a new file. The consumer verifies its digest and includes it as a solver-profile resource so cache identity reflects the mesh. The numerical kernel has no PlasmaMesh dependency.

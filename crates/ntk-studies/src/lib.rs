@@ -1,6 +1,9 @@
 //! Run numerical studies using tabulated data or a configured batch connection.
 #![forbid(unsafe_code)]
 mod advanced;
+mod comparison;
+mod operating;
+mod pareto;
 mod surrogate;
 use anyhow::{ensure, Context, Result};
 use ntk_adapters::batch::BatchSolver;
@@ -22,6 +25,9 @@ use std::{
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Study {
+    OperatingPoint(Box<operating::Job>),
+    Compare1d(Box<comparison::Job>),
+    Nsga2(Box<pareto::Job>),
     Ahgp(Box<surrogate::Job>),
     GaussianProcess {
         samples: Vec<ntk_surrogate::Sample>,
@@ -230,8 +236,18 @@ pub fn execute(
     profile: Option<&Path>,
     cancel: Arc<AtomicBool>,
 ) -> Result<(Value, bool)> {
+    execute_with_progress(raw, workspace, profile, cancel, &|_| {})
+}
+
+pub fn execute_with_progress(
+    raw: Value,
+    workspace: &Path,
+    profile: Option<&Path>,
+    cancel: Arc<AtomicBool>,
+    progress: &dyn Fn(&str),
+) -> Result<(Value, bool)> {
     let job = serde_json::from_value(raw.clone())?;
-    let (mut report, complete) = run(job, workspace, profile, cancel)?;
+    let (mut report, complete) = run(job, workspace, profile, cancel, progress)?;
     report["study"] = raw;
     Ok((report, complete))
 }
@@ -240,8 +256,12 @@ fn run(
     workspace: &Path,
     profile: Option<&Path>,
     cancel: Arc<AtomicBool>,
+    progress: &dyn Fn(&str),
 ) -> Result<(Value, bool)> {
     let quantity = match &job {
+        Study::OperatingPoint(spec) => return spec.run(workspace, profile, cancel, progress),
+        Study::Compare1d(spec) => return spec.run(workspace, &cancel),
+        Study::Nsga2(spec) => return spec.run(workspace, profile, cancel),
         Study::Ahgp(spec) => return spec.run(workspace, profile, cancel),
         Study::GaussianProcess {
             samples,

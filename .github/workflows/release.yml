@@ -105,6 +105,11 @@ jobs:
           kit="dist/extracted/NTK-Portable-$VERSION-$PLATFORM"
           python -X utf8 scripts/validate-sdk.py --kit "$kit"
           python -X utf8 scripts/verify-comsol-launch.py "$kit"
+          if [[ -f scripts/validate-engineering.py ]]; then
+            exe=ntk-cli
+            if [[ "$RUNNER_OS" == Windows ]]; then exe=ntk-cli.exe; fi
+            python -X utf8 scripts/validate-engineering.py --binary "$kit/$exe"
+          fi
       - name: Linux portable runtime smoke test
         if: runner.os == 'Linux'
         run: xvfb-run -a python3 "$RUNNER_TEMP/smoke-portable.py" "dist/extracted/NTK-Portable-$VERSION-linux-x86_64" "$VERSION"

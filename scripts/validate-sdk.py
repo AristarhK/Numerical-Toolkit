@@ -37,7 +37,7 @@ def check(kit, client):
     summary = {"cli": subprocess.check_output([str(cli), "--version"], text=True).strip(),
                "python": platform.python_version(), "study_kinds": [], "max_abs_report_difference": 0.0}
     jobs = kit / "examples/studies"
-    cases = {"ahgp": None, "kriging": None, "integrate": None, "interpolate": None, "approximate": None,
+    cases = {"nsga2": None, "tungsten-compare": None, "ahgp": None, "kriging": None, "integrate": None, "interpolate": None, "approximate": None,
              "sensitivity": None, "convergence": None, "bayesian": "peak", "multi-fidelity": "peak",
              "optimize": "peak", "uniform": "peak", "adaptive": "peak", "design": "peak",
              "morris": "two-loads", "sobol-indices": "two-loads"}
@@ -82,6 +82,16 @@ def check(kit, client):
         assert active_report()["metadata"]["cache"] == "miss"
         assert active_report()["metadata"]["cache"] == "hit"
         summary["active_budget_and_cache_verified"] = True
+        operating = json.loads((jobs / "operating-point.json").read_text(encoding="utf-8"))
+        operating_work = work / "operating"
+        def operating_report():
+            answer = lib.study(operating, workspace=operating_work, profile=heater_profile)
+            assert answer["complete"]
+            return answer["report"]["report"]
+        first = operating_report()
+        assert first["confirmed"] and abs(first["operating_point"]["value"] - operating["target"]) <= operating["tolerance"]
+        assert first["solver_calls"] > 0 and operating_report()["attempts"] == first["attempts"]
+        summary["study_kinds"].append("operating_point")
         peak = kit / "adapters/generic/peak/profile.json"
         short = json.loads((jobs / "optimize.json").read_text())
         short["options"]["max_evaluations"] = 2

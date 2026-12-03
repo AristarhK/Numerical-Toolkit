@@ -27,8 +27,13 @@ pub fn run(args: Args) -> Result<()> {
     let cancel = Arc::new(AtomicBool::new(false));
     let signal = cancel.clone();
     ctrlc::set_handler(move || signal.store(true, Ordering::Relaxed))?;
-    let (value, complete) =
-        ntk_studies::execute(raw, &args.workspace, args.profile.as_deref(), cancel)?;
+    let (value, complete) = ntk_studies::execute_with_progress(
+        raw,
+        &args.workspace,
+        args.profile.as_deref(),
+        cancel,
+        &|line| eprintln!("{line}"),
+    )?;
     if let Some(path) = &args.output {
         ntk_runtime::atomic_write(path, &serde_json::to_vec_pretty(&value)?)?;
     }

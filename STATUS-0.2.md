@@ -1,27 +1,27 @@
 # NTK 0.2.0 Portable Desktop
 
-Проверено 1 декабря 2026 года. Готовы графическое приложение `ntk` и командная строка `ntk-cli`. У каждого архива есть файл SHA-256. После распаковки откройте `ntk.exe` на Windows или запустите `./ntk` в графическом сеансе Linux. Базу и результаты можно перенести ключом `--workspace`.
+Retrieved December 1, 2026, the `ntk` graphics application and the `ntk-cli` command line are ready. Each archive has a SHA-256 file. Once unpacked, open `ntk.exe` on Windows or run `./ntk` in a Linux graphics session. The base and results can be transferred with the `--workspace` key.
 
-| Платформа | Архив | Байты архива | Байты файлов после распаковки |
+| Platform | Archives | Archive bytes | Bytes of files after unpacking |
 |---|---|---:|---:|
 | Linux x86_64 GNU | `portable/ntk-0.2.0-linux-x86_64.tar.gz` | 3 976 653 | 8 757 647 |
 | Windows x64 GNU | `portable/ntk-0.2.0-windows-x64.zip` | 3 264 104 | 6 502 743 |
 
-Обе поставки укладываются в целевые 50 МБ. Контрольные суммы, размеры GUI и CLI и результаты проверки состава сохранены в [протоколе упаковки](benchmarks/desktop-0.2/packages.json).
+Both deliveries fall within the target 50 MB. Checksums, GUI and CLI sizes and composition check results are stored in the [packing-off](benchmarks/desktop-0.2/packages.json).
 
-## Математические возможности
+## Mathematical possibilities
 
-`ntk-roots` решает скалярное уравнение `f(x)=0` бисекцией и методом Brent–Dekker. Для численной гарантии по скобке нужна непрерывная функция со сменой знака. Заданы допуски по аргументу и невязке, пределы числа итераций и вычислений. Оба алгоритма работают в ручном режиме и на аналитической модели. Равномерный перебор с шагом 0,5 кВт реализован для сравнения в демонстрации нагревателя. Многомерная оптимизация, адаптивное семплирование, общая интерполяция, интегрирование и анализ сеточной сходимости входят в будущие этапы.
+The `ntk-roots` solves the scalar equation `f(x)=0` by bisection and Brent–Dekker. The numerical bracket warranty requires a continuous function with a change of sign. Argument and inconsistency tolerances, iteration and computation limits. Both algorithms operate manually and analytically. 0.5 kW brute-force is implemented for comparison in the heater demonstration. Multidimensional optimization, adaptive sampling, general interpolation, integration and grid convergence analysis are in the future stages.
 
-## Что проверено
+## That's verified.
 
-- Stable Rust 1.100.1, Cargo.lock. `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked` и release-сборка для Linux прошли. В тестах workspace **56 прошли, 0 упали**. Из них 8 относятся к SQLite и 5 к desktop, включая импорт настоящего снимка 0.1.
-- В Linux X11 открыто приложение из распакованного архива в каталоге с пробелами и кириллицей. Испытан ручной сценарий с вводом точки, перезапуском процесса, продолжением на той же ожидающей точке, завершением и экспортом. Все восемь строк CSV сверены с историей JSON. Импорт полного CLI-состояния сохраняет историю, единицы и следующую точку. CLI и GUI используют общее ядро.
-- В собранном GUI воспроизведён синтетический нагреватель. Brent–Dekker получил мощность 47,530492340404 кВт за 8 вычислений. Сохранены [снимок окна](benchmarks/desktop-0.2/screenshot.png) и [исторический сравнительный отчёт 0.1](benchmarks/heater-demo/report.md).
-- Windows x64 GUI и CLI собраны для `x86_64-pc-windows-gnu` с MinGW-w64. Оба приложения из ZIP запущены под Wine 10.0. CLI решил `x²−2=0`, в графическом окне запущен нагреватель, в SQLite проверено завершение с восемью вычислениями. Установка Rust, Python или отдельной SQLite для готовых бинарников не требуется. Нативный запуск на Windows 10/11 и сборка MSVC ещё требуют отдельной проверки. Испытания Linux проводились с glibc 2.41, старшая версия символов GUI — GLIBC_2.39. Wayland отдельно не испытывался.
+- Stable Rust 1.100.1, Cargo.lock. `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, and release build for Linux passed. In the workspace **56 gone, 0 down** tests, of which 8 are for SQLite and 5 are for desktop, including the import of this image 0.1.
+- In Linux X11 open application from the unpacked archive in the catalog with spaces and Cyrillic. A manual scenario was tested with point input, process restart, continuation at the same waiting point, completion and export. All eight lines of CSV are cross-checked with JSON history. Importing a full CLI state saves history, units, and the next point. CLI and GUI share a common core.
+- The assembled GUI reproduced a synthetic heater. Brent–Dekker got 47,5304923404 kW in 8 calculations. [snapshot](benchmarks/desktop-0.2/screenshot.png) and [historical comparative report 0.1](benchmarks/heater-demo/report.md) saved.
+- Windows x64 GUI and CLI are assembled for `x86_64-pc-windows-gnu` with MinGW-w64. Both applications from ZIP run under Wine 10.0. CLI solved `x²−2=0`, in the graphics window running the heater, in SQLite verified completion with eight computations. Installing Rust, Python or a separate SQLite for ready-made binaries is not required. Native run on Windows 10/11 and build MSVC still require separate verification. Linux tests were conducted with glibc 2.41, in SQLite verified completion with eight computations. Installing Rust, or a separate SQLite for ready-made binaries is not required for GUI Way2.39.
 
-## Архитектура и ограничения
+## Architecture and constraints
 
-Семь crates. `ntk-gui` использует egui/eframe, `ntk-storage` хранит полные проверяемые состояния в SQLite. При записи проверяется ревизия. Если две копии приложения редактируют одну запись, устаревшие изменения отклоняются. Русский и английский интерфейсы показывают параметры, достигнутый критерий, график невязки, историю и диагностику. Команда `ntk --import` переносит копию полного JSON-снимка в рабочую область. Экспорт CSV/JSON сохраняет численный отчёт.
+Seven crates. `ntk-gui` uses egui/eframe, `ntk-storage` stores full verifiable states in SQLite. Write audit. If two copies of the application edit a single record, outdated changes are rejected. Russian and English interfaces show parameters, achieved criterion, residual schedule, history and diagnostics. `ntk --import` team transfers a copy of the full JSON image to the workspace. CSV/JSON export stores a numerical report.
 
-Ручной режим принимает результат расчёта сторонней программы в настроенных единицах. Автоматический запуск COMSOL и ANSYS, тайм-ауты сторонних процессов и кэширование относятся к этапу 0.3. Физическая валидация моделей требует экспериментальных или инженерных данных. [Руководство](docs/USER_GUIDE_RU.md) · [План](docs/ROADMAP.md) · [Протокол NTK 0.1](STATUS-0.1.md).
+Manual mode takes the result of calculating a third-party program in configured units. Auto start COMSOL and ANSYS, timeouts of third-party processes and caching are in step 0.3. Physical validation of models requires experimental or engineering data. [Management](docs/USER_GUIDE.md) · [Plan](docs/ROADMAP.md) · [Protocol NTK 0.1](STATUS-0.1.md).

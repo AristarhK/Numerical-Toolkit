@@ -1,0 +1,1158 @@
+{
+  "1000": {
+    "stop": "bracketed",
+    "intervals": [
+      [
+        9000.0,
+        10400.0
+      ]
+    ],
+    "next": {
+      "method": "brent_dekker",
+      "unit": "W",
+      "x": 10228.203995484218
+    },
+    "confirmed": false,
+    "requests": 0,
+    "solver_calls": 0
+  },
+  "1500": {
+    "stop": "missing_bracket",
+    "intervals": [],
+    "next": {
+      "method": "gp_target_benefit_per_second",
+      "unit": "W",
+      "x": 14125.0
+    },
+    "confirmed": false,
+    "requests": 0,
+    "solver_calls": 0
+  },
+  "tungsten": {
+    "ahgp": {
+      "acquisition": "predictive_scale",
+      "all": {
+        "count": 3,
+        "mae": 266.15275898673457,
+        "max_error": 326.5644008317969,
+        "rmse": 276.83126875032457,
+        "status": "scored"
+      },
+      "extrapolation": {
+        "count": 1,
+        "mae": 158.74450604497633,
+        "max_error": 158.74450604497633,
+        "rmse": 158.74450604497633,
+        "status": "scored"
+      },
+      "interpolation": {
+        "count": 2,
+        "mae": 319.85688545761366,
+        "max_error": 326.5644008317969,
+        "rmse": 319.92720724742975,
+        "status": "scored"
+      },
+      "predictions": [
+        {
+          "error": -313.14937008343037,
+          "fold": 0,
+          "measured": 409.2504,
+          "prediction": 96.10102991656964,
+          "region": "interpolation",
+          "x": 3000.0
+        },
+        {
+          "error": 326.5644008317969,
+          "fold": 0,
+          "measured": 739.141,
+          "prediction": 1065.7054008317969,
+          "region": "interpolation",
+          "x": 7000.0
+        },
+        {
+          "error": 158.74450604497633,
+          "fold": 0,
+          "measured": 1015.0,
+          "prediction": 1173.7445060449763,
+          "region": "extrapolation",
+          "x": 10400.0
+        }
+      ],
+      "status": "scored",
+      "unavailable": []
+    },
+    "composite": {
+      "acquisition": "predictive_scale",
+      "all": {
+        "count": 3,
+        "mae": 116.72953726255703,
+        "max_error": 269.04918377583715,
+        "rmse": 159.27079031637243,
+        "status": "scored"
+      },
+      "extrapolation": {
+        "count": 1,
+        "mae": 269.04918377583715,
+        "max_error": 269.04918377583715,
+        "rmse": 269.04918377583715,
+        "status": "scored"
+      },
+      "interpolation": {
+        "count": 2,
+        "mae": 40.56971400591698,
+        "max_error": 55.10049623740122,
+        "rmse": 43.093448768701656,
+        "status": "scored"
+      },
+      "predictions": [
+        {
+          "error": 26.03893177443274,
+          "fold": 0,
+          "measured": 409.2504,
+          "prediction": 435.28933177443275,
+          "region": "interpolation",
+          "x": 3000.0
+        },
+        {
+          "error": -55.10049623740122,
+          "fold": 0,
+          "measured": 739.141,
+          "prediction": 684.0405037625987,
+          "region": "interpolation",
+          "x": 7000.0
+        },
+        {
+          "error": -269.04918377583715,
+          "fold": 0,
+          "measured": 1015.0,
+          "prediction": 745.9508162241628,
+          "region": "extrapolation",
+          "x": 10400.0
+        }
+      ],
+      "status": "scored",
+      "unavailable": []
+    },
+    "ensemble": {
+      "acquisition": "predictive_scale",
+      "all": {
+        "count": 3,
+        "mae": 100.5617902391928,
+        "max_error": 154.85813977900034,
+        "rmse": 107.75695028023473,
+        "status": "scored"
+      },
+      "extrapolation": {
+        "count": 1,
+        "mae": 154.85813977900034,
+        "max_error": 154.85813977900034,
+        "rmse": 154.85813977900034,
+        "status": "scored"
+      },
+      "interpolation": {
+        "count": 2,
+        "mae": 73.41361546928903,
+        "max_error": 79.51769905051856,
+        "rmse": 73.66694491180742,
+        "status": "scored"
+      },
+      "predictions": [
+        {
+          "error": -79.51769905051856,
+          "fold": 0,
+          "measured": 409.2504,
+          "prediction": 329.73270094948145,
+          "region": "interpolation",
+          "x": 3000.0
+        },
+        {
+          "error": 67.3095318880595,
+          "fold": 0,
+          "measured": 739.141,
+          "prediction": 806.4505318880595,
+          "region": "interpolation",
+          "x": 7000.0
+        },
+        {
+          "error": -154.85813977900034,
+          "fold": 0,
+          "measured": 1015.0,
+          "prediction": 860.1418602209997,
+          "region": "extrapolation",
+          "x": 10400.0
+        }
+      ],
+      "status": "scored",
+      "unavailable": []
+    },
+    "linear": {
+      "acquisition": "target_proximity_or_gap",
+      "all": {
+        "count": 3,
+        "mae": 16.970188888888895,
+        "max_error": 28.83606666666674,
+        "rmse": 19.07067466565706,
+        "status": "scored"
+      },
+      "extrapolation": {
+        "count": 1,
+        "mae": 13.857833333333247,
+        "max_error": 13.857833333333247,
+        "rmse": 13.857833333333247,
+        "status": "scored"
+      },
+      "interpolation": {
+        "count": 2,
+        "mae": 18.526366666666718,
+        "max_error": 28.83606666666674,
+        "rmse": 21.20179652665736,
+        "status": "scored"
+      },
+      "predictions": [
+        {
+          "error": -28.83606666666674,
+          "fold": 0,
+          "measured": 409.2504,
+          "prediction": 380.4143333333333,
+          "region": "interpolation",
+          "x": 3000.0
+        },
+        {
+          "error": -8.216666666666697,
+          "fold": 0,
+          "measured": 739.141,
+          "prediction": 730.9243333333333,
+          "region": "interpolation",
+          "x": 7000.0
+        },
+        {
+          "error": 13.857833333333247,
+          "fold": 0,
+          "measured": 1015.0,
+          "prediction": 1028.8578333333332,
+          "region": "extrapolation",
+          "x": 10400.0
+        }
+      ],
+      "status": "scored",
+      "unavailable": []
+    },
+    "local": {
+      "acquisition": "predictive_scale",
+      "all": {
+        "count": 0,
+        "reason": "no scored holdout points in this region",
+        "status": "insufficient_data"
+      },
+      "extrapolation": {
+        "count": 0,
+        "reason": "no scored holdout points in this region",
+        "status": "insufficient_data"
+      },
+      "interpolation": {
+        "count": 0,
+        "reason": "no scored holdout points in this region",
+        "status": "insufficient_data"
+      },
+      "predictions": [],
+      "status": "insufficient_data",
+      "unavailable": [
+        {
+          "fold": 0,
+          "reason": "no feasible models: [\"Local/0: local experts require at least four training points\"]"
+        }
+      ]
+    },
+    "multiscale": {
+      "acquisition": "predictive_scale",
+      "all": {
+        "count": 3,
+        "mae": 100.5617902391928,
+        "max_error": 154.85813977900034,
+        "rmse": 107.75695028023473,
+        "status": "scored"
+      },
+      "extrapolation": {
+        "count": 1,
+        "mae": 154.85813977900034,
+        "max_error": 154.85813977900034,
+        "rmse": 154.85813977900034,
+        "status": "scored"
+      },
+      "interpolation": {
+        "count": 2,
+        "mae": 73.41361546928903,
+        "max_error": 79.51769905051856,
+        "rmse": 73.66694491180742,
+        "status": "scored"
+      },
+      "predictions": [
+        {
+          "error": -79.51769905051856,
+          "fold": 0,
+          "measured": 409.2504,
+          "prediction": 329.73270094948145,
+          "region": "interpolation",
+          "x": 3000.0
+        },
+        {
+          "error": 67.3095318880595,
+          "fold": 0,
+          "measured": 739.141,
+          "prediction": 806.4505318880595,
+          "region": "interpolation",
+          "x": 7000.0
+        },
+        {
+          "error": -154.85813977900034,
+          "fold": 0,
+          "measured": 1015.0,
+          "prediction": 860.1418602209997,
+          "region": "extrapolation",
+          "x": 10400.0
+        }
+      ],
+      "status": "scored",
+      "unavailable": []
+    },
+    "optimized": {
+      "acquisition": "predictive_scale",
+      "all": {
+        "count": 3,
+        "mae": 76.13086157471109,
+        "max_error": 120.85361743167869,
+        "rmse": 82.50691280539112,
+        "status": "scored"
+      },
+      "extrapolation": {
+        "count": 1,
+        "mae": 120.85361743167869,
+        "max_error": 120.85361743167869,
+        "rmse": 120.85361743167869,
+        "status": "scored"
+      },
+      "interpolation": {
+        "count": 2,
+        "mae": 53.769483646227286,
+        "max_error": 57.90834777439579,
+        "rmse": 53.92854131026857,
+        "status": "scored"
+      },
+      "predictions": [
+        {
+          "error": -57.90834777439579,
+          "fold": 0,
+          "measured": 409.2504,
+          "prediction": 351.3420522256042,
+          "region": "interpolation",
+          "x": 3000.0
+        },
+        {
+          "error": 49.63061951805878,
+          "fold": 0,
+          "measured": 739.141,
+          "prediction": 788.7716195180587,
+          "region": "interpolation",
+          "x": 7000.0
+        },
+        {
+          "error": -120.85361743167869,
+          "fold": 0,
+          "measured": 1015.0,
+          "prediction": 894.1463825683213,
+          "region": "extrapolation",
+          "x": 10400.0
+        }
+      ],
+      "status": "scored",
+      "unavailable": []
+    },
+    "ordinary_gp": {
+      "acquisition": "predictive_scale",
+      "all": {
+        "count": 3,
+        "mae": 100.5617902391928,
+        "max_error": 154.85813977900034,
+        "rmse": 107.75695028023473,
+        "status": "scored"
+      },
+      "extrapolation": {
+        "count": 1,
+        "mae": 154.85813977900034,
+        "max_error": 154.85813977900034,
+        "rmse": 154.85813977900034,
+        "status": "scored"
+      },
+      "interpolation": {
+        "count": 2,
+        "mae": 73.41361546928903,
+        "max_error": 79.51769905051856,
+        "rmse": 73.66694491180742,
+        "status": "scored"
+      },
+      "predictions": [
+        {
+          "error": -79.51769905051856,
+          "fold": 0,
+          "measured": 409.2504,
+          "prediction": 329.73270094948145,
+          "region": "interpolation",
+          "x": 3000.0
+        },
+        {
+          "error": 67.3095318880595,
+          "fold": 0,
+          "measured": 739.141,
+          "prediction": 806.4505318880595,
+          "region": "interpolation",
+          "x": 7000.0
+        },
+        {
+          "error": -154.85813977900034,
+          "fold": 0,
+          "measured": 1015.0,
+          "prediction": 860.1418602209997,
+          "region": "extrapolation",
+          "x": 10400.0
+        }
+      ],
+      "status": "scored",
+      "unavailable": []
+    },
+    "pchip": {
+      "acquisition": "target_proximity_or_gap",
+      "all": {
+        "count": 3,
+        "mae": 15.733227132844567,
+        "max_error": 27.73590000000013,
+        "rmse": 17.933743670847218,
+        "status": "scored"
+      },
+      "extrapolation": {
+        "count": 1,
+        "mae": 27.73590000000013,
+        "max_error": 27.73590000000013,
+        "rmse": 27.73590000000013,
+        "status": "scored"
+      },
+      "interpolation": {
+        "count": 2,
+        "mae": 9.731890699266785,
+        "max_error": 11.486590699266799,
+        "rmse": 9.888815332105024,
+        "status": "scored"
+      },
+      "predictions": [
+        {
+          "error": -11.486590699266799,
+          "fold": 0,
+          "measured": 409.2504,
+          "prediction": 397.7638093007332,
+          "region": "interpolation",
+          "x": 3000.0
+        },
+        {
+          "error": 7.977190699266771,
+          "fold": 0,
+          "measured": 739.141,
+          "prediction": 747.1181906992667,
+          "region": "interpolation",
+          "x": 7000.0
+        },
+        {
+          "error": -27.73590000000013,
+          "fold": 0,
+          "measured": 1015.0,
+          "prediction": 987.2640999999999,
+          "region": "extrapolation",
+          "x": 10400.0
+        }
+      ],
+      "status": "scored",
+      "unavailable": []
+    },
+    "quadratic": {
+      "acquisition": "target_proximity_or_gap",
+      "all": {
+        "count": 3,
+        "mae": 17.762056666666656,
+        "max_error": 32.66676999999993,
+        "rmse": 20.703104715580672,
+        "status": "scored"
+      },
+      "extrapolation": {
+        "count": 1,
+        "mae": 32.66676999999993,
+        "max_error": 32.66676999999993,
+        "rmse": 32.66676999999993,
+        "status": "scored"
+      },
+      "interpolation": {
+        "count": 2,
+        "mae": 10.30970000000002,
+        "max_error": 12.064399999999978,
+        "rmse": 10.45795803108811,
+        "status": "scored"
+      },
+      "predictions": [
+        {
+          "error": -12.064399999999978,
+          "fold": 0,
+          "measured": 409.2504,
+          "prediction": 397.18600000000004,
+          "region": "interpolation",
+          "x": 3000.0
+        },
+        {
+          "error": 8.555000000000064,
+          "fold": 0,
+          "measured": 739.141,
+          "prediction": 747.696,
+          "region": "interpolation",
+          "x": 7000.0
+        },
+        {
+          "error": -32.66676999999993,
+          "fold": 0,
+          "measured": 1015.0,
+          "prediction": 982.3332300000001,
+          "region": "extrapolation",
+          "x": 10400.0
+        }
+      ],
+      "status": "scored",
+      "unavailable": []
+    },
+    "residual": {
+      "acquisition": "predictive_scale",
+      "all": {
+        "count": 3,
+        "mae": 266.15275898673457,
+        "max_error": 326.5644008317969,
+        "rmse": 276.83126875032457,
+        "status": "scored"
+      },
+      "extrapolation": {
+        "count": 1,
+        "mae": 158.74450604497633,
+        "max_error": 158.74450604497633,
+        "rmse": 158.74450604497633,
+        "status": "scored"
+      },
+      "interpolation": {
+        "count": 2,
+        "mae": 319.85688545761366,
+        "max_error": 326.5644008317969,
+        "rmse": 319.92720724742975,
+        "status": "scored"
+      },
+      "predictions": [
+        {
+          "error": -313.14937008343037,
+          "fold": 0,
+          "measured": 409.2504,
+          "prediction": 96.10102991656964,
+          "region": "interpolation",
+          "x": 3000.0
+        },
+        {
+          "error": 326.5644008317969,
+          "fold": 0,
+          "measured": 739.141,
+          "prediction": 1065.7054008317969,
+          "region": "interpolation",
+          "x": 7000.0
+        },
+        {
+          "error": 158.74450604497633,
+          "fold": 0,
+          "measured": 1015.0,
+          "prediction": 1173.7445060449763,
+          "region": "extrapolation",
+          "x": 10400.0
+        }
+      ],
+      "status": "scored",
+      "unavailable": []
+    }
+  },
+  "legacy_cv_replay": {
+    "selected": {
+      "corrections": 0,
+      "method": "optimized"
+    },
+    "cv_rmse": 255.28485835705476,
+    "validation": [
+      {
+        "error": 505.86104705609785,
+        "fold": 0,
+        "measured": 191.74199893788193,
+        "point": [
+          1000.0
+        ],
+        "prediction": 697.6030459939798
+      },
+      {
+        "error": 74.7409723052898,
+        "fold": 1,
+        "measured": 582.5044887253404,
+        "point": [
+          5000.0
+        ],
+        "prediction": 657.2454610306302
+      },
+      {
+        "error": -120.28878890433259,
+        "fold": 2,
+        "measured": 892.762035716852,
+        "point": [
+          9000.0
+        ],
+        "prediction": 772.4732468125194
+      },
+      {
+        "error": 201.8501910243748,
+        "fold": 0,
+        "measured": 409.25044284222076,
+        "point": [
+          3000.0
+        ],
+        "prediction": 611.1006338665956
+      },
+      {
+        "error": 95.69373181890285,
+        "fold": 1,
+        "measured": 739.1410240784868,
+        "point": [
+          7000.0
+        ],
+        "prediction": 834.8347558973896
+      }
+    ]
+  },
+  "physical_trend": {
+    "ordinary_gp": {
+      "count": 4,
+      "mae": 5.354976929969892,
+      "max_error": 16.687786261824954,
+      "rmse": 8.486227775997587,
+      "status": "scored"
+    },
+    "physical_trend_gp": {
+      "count": 4,
+      "mae": 0.0044046602238836385,
+      "max_error": 0.00940860399028054,
+      "rmse": 0.005345678436304536,
+      "status": "scored"
+    }
+  },
+  "nsga2": {
+    "source": "analytic_constrained_schaffer",
+    "evaluations": 400,
+    "feasible_evaluations": 308,
+    "front_size": 40,
+    "x_range": [
+      0.2562125343079711,
+      1.7491656397990667
+    ],
+    "largest_parameter_gap": 0.14621182664239807,
+    "front": [
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.06564486273651327,
+          "f2": 3.040794725504629,
+          "position": 0.2562125343079711
+        },
+        "point": {
+          "x": 0.2562125343079711
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 3.0595804354536784,
+          "f2": 0.06291787625741155,
+          "position": 1.7491656397990667
+        },
+        "point": {
+          "x": 1.7491656397990667
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.123007478287389,
+          "f2": 2.7201105994690553,
+          "position": 0.35072421970458356
+        },
+        "point": {
+          "x": 0.35072421970458356
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.3404630811040165,
+          "f2": 2.006494508551193,
+          "position": 0.5834921431382059
+        },
+        "point": {
+          "x": 0.5834921431382059
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.18577161326282965,
+          "f2": 2.4617223644867767,
+          "position": 0.43101231219401337
+        },
+        "point": {
+          "x": 0.43101231219401337
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.42274175652150137,
+          "f2": 1.8219979966820161,
+          "position": 0.6501859399598713
+        },
+        "point": {
+          "x": 0.6501859399598713
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 2.0395810940217354,
+          "f2": 0.32702496700225847,
+          "position": 1.4281390317548692
+        },
+        "point": {
+          "x": 1.4281390317548692
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 1.3748443923882607,
+          "f2": 0.6846940453085243,
+          "position": 1.1725375867699341
+        },
+        "point": {
+          "x": 1.1725375867699341
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 2.208020896780236,
+          "f2": 0.2642565720039098,
+          "position": 1.4859410811940816
+        },
+        "point": {
+          "x": 1.4859410811940816
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 2.513429620181734,
+          "f2": 0.17190977688645784,
+          "position": 1.585379960823819
+        },
+        "point": {
+          "x": 1.585379960823819
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 2.37933214378136,
+          "f2": 0.2092985700881212,
+          "position": 1.5425083934233097
+        },
+        "point": {
+          "x": 1.5425083934233097
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.301971531644939,
+          "f2": 2.1038940747933785,
+          "position": 0.5495193642128902
+        },
+        "point": {
+          "x": 0.5495193642128902
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 1.6013843291616794,
+          "f2": 0.5395517295405827,
+          "position": 1.2654581499052742
+        },
+        "point": {
+          "x": 1.2654581499052742
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.6702411701826739,
+          "f2": 1.395510841907873,
+          "position": 0.8186825820687001
+        },
+        "point": {
+          "x": 0.8186825820687001
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.2656369853847124,
+          "f2": 2.2040376629761607,
+          "position": 0.5153998306021379
+        },
+        "point": {
+          "x": 0.5153998306021379
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 2.149050028742682,
+          "f2": 0.28519460249938894,
+          "position": 1.4659638565608233
+        },
+        "point": {
+          "x": 1.4659638565608233
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 1.495349713590349,
+          "f2": 0.6039700086966895,
+          "position": 1.222844926223415
+        },
+        "point": {
+          "x": 1.222844926223415
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.8818133283093459,
+          "f2": 1.125616681041057,
+          "position": 0.9390491618170722
+        },
+        "point": {
+          "x": 0.9390491618170722
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 1.2794894394652092,
+          "f2": 0.7549086819316069,
+          "position": 1.1311451893834006
+        },
+        "point": {
+          "x": 1.1311451893834006
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 2.9524405195113452,
+          "f2": 0.07937364131340906,
+          "position": 1.718266719549484
+        },
+        "point": {
+          "x": 1.718266719549484
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 1.6620858824301479,
+          "f2": 0.5052094907680047,
+          "position": 1.2892190979155358
+        },
+        "point": {
+          "x": 1.2892190979155358
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 1.459261089856342,
+          "f2": 0.6272659079773831,
+          "position": 1.2079987954697398
+        },
+        "point": {
+          "x": 1.2079987954697398
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.8068952414008036,
+          "f2": 1.2138013291278642,
+          "position": 0.8982734780682349
+        },
+        "point": {
+          "x": 0.8982734780682349
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 1.9257123857218774,
+          "f2": 0.3749108065308108,
+          "position": 1.3877003947977666
+        },
+        "point": {
+          "x": 1.3877003947977666
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.07651811762607776,
+          "f2": 2.9700417816761195,
+          "position": 0.27661908398748947
+        },
+        "point": {
+          "x": 0.27661908398748947
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.7393469821643827,
+          "f2": 1.299935446068401,
+          "position": 0.8598528840239955
+        },
+        "point": {
+          "x": 0.8598528840239955
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 2.7606060547122833,
+          "f2": 0.11457740029041623,
+          "position": 1.6615071636054668
+        },
+        "point": {
+          "x": 1.6615071636054668
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 1.8577461627791578,
+          "f2": 0.40577967311081753,
+          "position": 1.362991622417085
+        },
+        "point": {
+          "x": 1.362991622417085
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.5948155824614364,
+          "f2": 1.509844055950538,
+          "position": 0.7712428816277246
+        },
+        "point": {
+          "x": 0.7712428816277246
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.6318872869514088,
+          "f2": 1.4522337537464869,
+          "position": 0.7949133833012304
+        },
+        "point": {
+          "x": 0.7949133833012304
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 2.41558793956116,
+          "f2": 0.1987232126285754,
+          "position": 1.5542161817331461
+        },
+        "point": {
+          "x": 1.5542161817331461
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.23843765615324558,
+          "f2": 2.2852345181125733,
+          "position": 0.48830078451016806
+        },
+        "point": {
+          "x": 0.48830078451016806
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.9700937290402992,
+          "f2": 1.0303602780762895,
+          "position": 0.9849333627410025
+        },
+        "point": {
+          "x": 0.9849333627410025
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 2.6399191750536306,
+          "f2": 0.14078794073791706,
+          "position": 1.6247828085789284
+        },
+        "point": {
+          "x": 1.6247828085789284
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.537143895291923,
+          "f2": 1.6055398421035039,
+          "position": 0.7329010132971048
+        },
+        "point": {
+          "x": 0.7329010132971048
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.09007056095461081,
+          "f2": 2.8896002467553075,
+          "position": 0.30011757854982574
+        },
+        "point": {
+          "x": 0.30011757854982574
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.8327174731967044,
+          "f2": 1.1825832878348472,
+          "position": 0.9125335463404644
+        },
+        "point": {
+          "x": 0.9125335463404644
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.22399955307694025,
+          "f2": 2.3308559110806324,
+          "position": 0.4732859104990769
+        },
+        "point": {
+          "x": 0.4732859104990769
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 1.7910702744744753,
+          "f2": 0.437835328052676,
+          "position": 1.3383087366054498
+        },
+        "point": {
+          "x": 1.3383087366054498
+        },
+        "violation": 0.0
+      },
+      {
+        "feasible": true,
+        "outputs": {
+          "f1": 0.7440933017106235,
+          "f2": 1.2936595858757614,
+          "position": 0.8626084289587156
+        },
+        "point": {
+          "x": 0.8626084289587156
+        },
+        "violation": 0.0
+      }
+    ]
+  },
+  "recovery": {
+    "source": "deterministic_external_test_solver",
+    "analytic_root": 10,
+    "observed_root": 10.0,
+    "reused_endpoints": [
+      4,
+      14
+    ],
+    "calls_after_recovery": 1,
+    "checkpoint_collision_detected": true,
+    "resume_after_interrupt": true,
+    "failure_preserved_bracket": [
+      4.0,
+      14.0
+    ]
+  }
+}

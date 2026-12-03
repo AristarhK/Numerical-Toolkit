@@ -234,7 +234,50 @@ impl BatchSolver {
         }
         Ok(())
     }
-    fn evaluate_inner(&self, r: &EvaluationRequest) -> Result<EvaluationResult> {
+    pub fn history(&self) -> Result<Vec<(EvaluationRequest, EvaluationResult)>> {
+        let Some(cache) = &self.cache else {
+            return Ok(Vec::new());
+        };
+        let values = cache.profile_evaluations(&self.identity)?;
+        for (request, result) in &values {
+            self.check(request)?;
+            self.verified(request, result)?;
+        }
+        Ok(values)
+    }
+
+    /// The calling study journals its intent before this call. Persist a verified
+    /// receipt before handing control back, including when the cache is disabled.
+    pub fn evaluate_recorded(
+        &self,
+        r: &EvaluationRequest,
+        receipt: &Path,
+    ) -> Result<EvaluationResult> {
+        if !receipt.is_file() {
+            match self.evaluate_inner(r, Some(receipt)) {
+                Ok(value) => {
+                    if !receipt.is_file() {
+                        ntk_runtime::atomic_write(receipt, &serde_json::to_vec(&(r, &value))?)?;
+                    }
+                    return Ok(value);
+                }
+                Err(e) if !receipt.is_file() => return Err(e),
+                Err(_) => {} // A verified result survived a later cache or cleanup failure.
+            }
+        }
+        let (request, result): (EvaluationRequest, EvaluationResult) =
+            serde_json::from_slice(&fs::read(receipt)?)?;
+        ensure!(&request == r, "receipt belongs to another request");
+        self.check(r)?;
+        self.verified(r, &result)?;
+        Ok(result)
+    }
+
+    fn evaluate_inner(
+        &self,
+        r: &EvaluationRequest,
+        receipt: Option<&Path>,
+    ) -> Result<EvaluationResult> {
         let lookup = Instant::now();
         self.check(r)?;
         ensure!(
@@ -271,14 +314,19 @@ impl BatchSolver {
         }
         let dir = new_dir(&self.runs)?;
         let result = self
-            .execute(r, &dir)
+            .execute(r, &dir, receipt)
             .with_context(|| format!("batch run {}", dir.display()))?;
         if let Some(cache) = &self.cache {
             cache.cache_evaluation(r, &result)?;
         }
         Ok(result)
     }
-    fn execute(&self, r: &EvaluationRequest, dir: &Path) -> Result<EvaluationResult> {
+    fn execute(
+        &self,
+        r: &EvaluationRequest,
+        dir: &Path,
+        receipt: Option<&Path>,
+    ) -> Result<EvaluationResult> {
         let profile = &self.profile;
         let start = Instant::now();
         let model_name = match profile.driver {
@@ -407,6 +455,16 @@ impl BatchSolver {
         let mut child = command
             .group_spawn()
             .context("starting configured executable")?;
+        if let Some(receipt) = receipt {
+            if let Err(e) = ntk_runtime::atomic_write(
+                &receipt.with_extension("launched"),
+                dir.to_string_lossy().as_bytes(),
+            ) {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(e.into());
+            }
+        }
         let launched = Instant::now();
         loop {
             let cancelled = self.cancel.load(Ordering::Relaxed);
@@ -456,6 +514,9 @@ impl BatchSolver {
             ]),
         };
         self.verified(r, &value)?;
+        if let Some(receipt) = receipt {
+            ntk_runtime::atomic_write(receipt, &serde_json::to_vec(&(r, &value))?)?;
+        }
         if profile.discard_input {
             let aliases = self
                 .resources
@@ -489,7 +550,7 @@ impl Solver for BatchSolver {
             .map_err(|e| SolverError::Validation(format!("{e:#}")))
     }
     fn evaluate(&mut self, r: &EvaluationRequest) -> Result<EvaluationResult, SolverError> {
-        self.evaluate_inner(r)
+        self.evaluate_inner(r, None)
             .map_err(|e| SolverError::Failed(format!("{e:#}")))
     }
 }

@@ -90,10 +90,11 @@ install -m 644 -- "$repo_dir/LICENSE" "$package/LICENSE-existing.txt"
 install -m 644 -- "$repo_dir/examples/solver-request.json" "$package/examples/"
 cp -R -- "$repo_dir/examples/studies" "$package/examples/"
 cp -R -- "$repo_dir/adapters/." "$package/adapters/"
-for doc in SDK.md SURROGATES_1.1.md ADVANCED_TOOLKIT.md NUMERICAL_DEPENDENCIES.txt NUMERICAL_ACCELERATION.md USER_GUIDE_RU.md NUMERICAL_METHODS.md PORTABLE_BUILD.md SOLVER_CONNECT.md COMSOL_INTEGRATION.md ANSYS_INTEGRATION.md; do
+for doc in ENGINEERING_1.2.md USER_GUIDE.md ROADMAP.md ARCHITECTURE.md SDK.md SURROGATES_1.1.md ADVANCED_TOOLKIT.md NUMERICAL_DEPENDENCIES.txt NUMERICAL_ACCELERATION.md USER_GUIDE_RU.md NUMERICAL_METHODS.md PORTABLE_BUILD.md SOLVER_CONNECT.md COMSOL_INTEGRATION.md ANSYS_INTEGRATION.md; do
   install -m 644 -- "$repo_dir/docs/$doc" "$package/docs/"
 done
 install -m 644 -- "$repo_dir/benchmarks/reference-scipy.md" "$repo_dir/benchmarks/reference-scipy.json" "$package/benchmarks/"
+cp -R -- "$repo_dir/benchmarks/engineering-1.2" "$package/benchmarks/"
 cp -R -- "$repo_dir/benchmarks/surrogate-1.1" "$package/benchmarks/"
 install -m 644 -- "$repo_dir/scripts/diagnose-comsol-launch.py" "$package/scripts/"
 # Count regular file payload bytes, independent of filesystem block size.

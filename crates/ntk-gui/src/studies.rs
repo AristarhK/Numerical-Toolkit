@@ -32,6 +32,19 @@ const LOADS: Option<&str> = Some("adapters/generic/two-loads/profile.json");
 const PRESETS: &[Preset] = &[
     preset!("Интерполяция", "Interpolation", "interpolate", None),
     preset!(
+        "Рабочая точка",
+        "Operating point",
+        "operating-point",
+        Some("adapters/generic/profile.json")
+    ),
+    preset!(
+        "Вольфрам: сравнение моделей",
+        "Tungsten: compare surrogate models",
+        "tungsten-compare",
+        None
+    ),
+    preset!("Фронт Парето", "Pareto front (NSGA-II)", "nsga2", None),
+    preset!(
         "Адаптивная иерархия GP",
         "Adaptive GP hierarchy",
         "ahgp",

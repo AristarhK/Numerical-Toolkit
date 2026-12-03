@@ -1,12 +1,6 @@
-# NTK 0.3 — подключение внешнего решателя
+# Connecting an external solver
 
-Из распакованного архива можно сразу проверить пакетный поиск на учебном нагревателе. Он запускается отдельным процессом и вычисляет температуру в °C по аналитической формуле. Для эксперимента с физической моделью укажите программу и файлы своего решателя.
-
-## Первый запуск
-
-В GUI откройте **Подключение решателя**. Оставьте предустановленный профиль, цель 500 и границы 1–100. Нажмите **Запустить новый расчёт**. Brent–Dekker подберёт около 47,53049 кВт за восемь оценок. GUI сохраняет каждую принятую точку и показывает историю.
-
-Следующие команды выполняются из каталога распакованного Linux-дистрибутива. В Windows используйте `.\ntk-cli.exe`. Команды `run` и `queue` обходятся без передачи JSON через оболочку и подходят для PowerShell.
+From the extracted kit select the solver connection page or use the commands below. The bundled generic heater starts as a separate process and computes a synthetic temperature. At 47.5 kW it returns 499.75 °C. With target 500 °C and bounds of 1–100 kW, Brent–Dekker finds about 47.53049 kW in eight evaluations.
 
 ```sh
 ./ntk-cli solver inspect --profile adapters/generic/profile.json
@@ -16,54 +10,31 @@
 ./ntk-cli solver queue --profile adapters/generic/profile.json --jobs adapters/generic/queue.json --checkpoint experiments/queue.json
 ```
 
-Первая оценка при 47,5 кВт возвращает 499,75 °C. При повторном запросе в той же рабочей области поле `metadata.cache` принимает значение `hit`. Команда `resume` для завершённого поиска выводит сохранённый результат. Для очереди повторите команду с исходным списком заданий и тем же файлом состояния.
+Use `.\ntk-cli.exe` on Windows. CLI profile, job, state, checkpoint and output paths are relative to the current directory. `--workspace DIR` selects the cache and run directories. Repeating a cached evaluation returns `metadata.cache = "hit"`. Repeat a queue with the same jobs and checkpoint to continue it. Scalar `solver run` accepts one input and one target output. Use `--quantity` if the profile exposes multiple outputs. The newer operating-point study can also hold other inputs fixed. [Operating points](ENGINEERING_1.2.md)
 
-Параметр `--workspace DIR` задаёт расположение каталога запусков и базы кэша. В CLI относительные пути `--profile`, `--state`, `--output`, `--jobs` и `--checkpoint` отсчитываются от текущего каталога. Для независимого эксперимента укажите новый файл состояния. Поиск корня поддерживает один вход и один целевой выход. При нескольких выходах укажите его имя через `--quantity`. Одиночная оценка и очередь принимают все входы профиля.
+## Profile version 1
 
-## Профиль и обмен файлами
+Use a trusted profile. Its executable runs with the current user's permissions. Relative executable, model and resource paths resolve from the profile directory.
 
-Используйте доверенный JSON-профиль версии 1. Программа, указанная в нём, работает с правами текущего пользователя. Полные примеры находятся в папке `adapters` в дистрибутиве.
-
-| Поле | Что указать |
+| Field | Meaning |
 |---|---|
-| `driver.kind` | `generic`, `comsol_batch` с полем `study` или `mapdl_batch` |
-| `executable`, `model` | Абсолютные пути или пути от профиля. В Windows нужен исполняемый файл .exe |
-| `model_id`, `solver_revision` | Имя модели и версия решателя с ревизиями внешних библиотек и настроек |
-| `resources` | При необходимости сопоставление имени в каталоге запуска с путём к исходному файлу, например `{"mesh.dat":"geometry/v2.dat"}`. Зависимости копируются и хешируются |
-| `inputs`, `outputs` | Имена и точные единицы, например `{"P":"kW"}`, `{"T":"degC"}`. Безразмерная величина обозначается `1` |
-| `prefix_args`, `args` | Начальные аргументы запуска и дополнительные аргументы после сформированных драйвером. Каждый элемент передаётся программе отдельно |
-| `input_template` | Необязательный текст входного файла. Для MAPDL шаблоном служит сам APDL-файл модели |
-| `output_file`, `output_format` | Имя файла в каталоге запуска и описание JSON или таблицы |
-| `timeout_ms`, `success_codes`, `cache` | Положительный предел времени процесса, список допустимых кодов (обычно `[0]`) и включение кэша. По умолчанию кэш выключен |
+| `driver.kind` | `generic`, `comsol_batch` with `study`, `comsol_method` with a method-call `tag`, or `mapdl_batch` |
+| `executable`, `model` | Absolute or profile-relative paths. Windows uses a native executable |
+| `model_id`, `solver_revision` | Identify the model and revisions of the solver, settings and external dependencies |
+| `resources` | Map flat run-directory filenames to source files, e.g. `{"mesh.dat":"geometry/v2.dat"}`. NTK hashes the staged dependencies |
+| `inputs`, `outputs` | Named quantities and exact units, e.g. `{"P":"kW"}`, `{"T":"degC"}`. Use `1` for dimensionless quantities |
+| `prefix_args`, `args` | Arguments before and after the driver's built-in arguments. Each string is passed separately |
+| `input_template` | Optional text input. MAPDL renders its APDL model as the input deck |
+| `output_file`, `output_format` | Flat filename and parser configuration for JSON, delimited or numerical tables |
+| `timeout_ms`, `success_codes`, `cache` | Positive time limit, accepted exit codes (default [0]), and optional SQLite caching |
+| `discard_input`, `residual_limit` | Optionally discard private inputs after verified success or require a measured residual below a threshold |
 
-В `args` и шаблоне доступны `{{model}}`, `{{request}}`, `{{output}}`, `{{param:P}}`. Параметр `{{input}}` указывает на сгенерированный входной файл при наличии шаблона. Настройка `--accuracy` команды `evaluate` передаётся через `request.json` и `{{accuracy}}`. Чтобы точность влияла на инженерный расчёт, свяжите её с настройкой модели в своей программе или шаблоне. Фактический предел времени равен минимуму из `timeout_ms` и заданного `--time-limit-ms`.
+Templates and argument strings support `{{model}}`, `{{request}}`, `{{output}}`, named values such as `{{param:P}}`, `{{input}}` for generated input and `{{accuracy}}` when supplied. Each evaluation gets a private run directory, request, launch manifest and separate stdout/stderr logs. Exit status, output status, convergence, requested units and finite values are checked. Timeouts and cancellation terminate the process group. Failed outputs stay available for inspection.
 
-Образец JSON, который решатель записывает в `output_file` после успешного расчёта:
+## Cache identity and model changes
 
-```json
-{"status":"succeeded","convergence":{"converged":true},"outputs":{"T":{"value":499.75,"unit":"degC"}}}
-```
+A request records the full parameter map and units, requested outputs, accuracy, study settings, time limit and model identity. The identity includes the profile, model, declared resources and executable. Bump `solver_revision` when an external library or setting changes outside the files NTK hashes. SQLite keeps verified results. Reading a cached value records lookup time separately from the original solve time. Use the same workspace to reuse results. A different model/profile revision needs its own checkpoint.
 
-Для табличного результата задайте названия столбцов статуса, сходимости и всех выходов. Нужны заголовок и ровно одна строка данных. Разделителем может быть запятая, точка с запятой или табуляция. Числа записываются с десятичной точкой. Единицы столбцов задаёт профиль. Решатель или экспорт модели должен выставлять признаки фактического успеха и сходимости.
+## Engineering examples
 
-## Отмена, продолжение и кэш
-
-Каждый новый вызов получает каталог `runs/<id>` с копией модели, дополнительными файлами, `request.json`, `launch.json`, `stdout.log` и `stderr.log`. По завершении в нём остаётся выходной файл. При диагностике ошибки начните с пути в сообщении NTK и журналов конкретного запуска.
-
-Ctrl+C в CLI или кнопка отмены в окне останавливает выполняемый процесс и его группу. Профиль должен запускать программу, ожидающую окончания расчёта. Неприемлемый код возврата, тайм-аут, отсутствующий результат, NaN, неверные единицы JSON или несходимость прерывают расчёт. Последние принятые точки сохраняются. После устранения причины повторите ожидающую точку через `resume` в пределах бюджета. Через GUI выберите запись, укажите её профиль в разделе подключения и нажмите **Продолжить выбранный расчёт**.
-
-Для кэша NTK использует SHA-256 по профилю, версии адаптера и содержимому исполняемого файла, модели и перечисленных зависимостей. В ключ также входят параметры и единицы, настройки исследования, запрошенная точность, предел времени и выбранные выходы. При выдаче результата из кэша `run_dir` и `source_elapsed_ms` указывают на исходный запуск. Кэш общий для CLI и GUI внутри одной рабочей области. При изменении неучтённых внешних данных, переменных окружения, плагинов или библиотек измените `solver_revision` и начните новый эксперимент. Используйте кэш для воспроизводимых вычислений.
-
-## Проверка с ngspice
-
-Пример `adapters/generic/ngspice` содержит резистивный делитель 2 кОм / 1 кОм. Укажите в профиле путь к отдельно установленному ngspice. Команда из Linux-дистрибутива:
-
-```sh
-./ntk-cli solver evaluate --profile adapters/generic/ngspice/profile.json --parameters '{"Vin":9}'
-```
-
-При входе 9 В расчёт рабочей точки должен дать 3 В на выходе. Для обратной задачи с целью 3 В запустите `solver run` с тем же профилем, `--lower 0 --upper 12 --target 3 --state experiments/divider.json`. Для этого примера кэш выключен.
-
-Процедуры для лицензированных программ приведены в [COMSOL Batch](COMSOL_INTEGRATION.md) и [ANSYS MAPDL Batch](ANSYS_INTEGRATION.md).
-
-В версии 0.4 формат `numeric_table` читает заголовок и одну строку чисел, разделённых пробельными символами. Профиль задаёт `columns`, `status_column` и `convergence_column`. В обоих контрольных столбцах значение 1 подтверждает успех. В примере ngspice для мощности подключён вывод `wrdata` с полной точностью, чтобы округление экспорта около максимума не влияло на оптимизацию.
+The portable Generic Solver includes a heater, peak and two-load circuits and an ngspice profile template. The ngspice power-transfer case has an analytical maximum of 25 mW at a load of 1000 Ω. A licensed installation and validated model are needed for COMSOL and MAPDL engineering results. [COMSOL](COMSOL_INTEGRATION.md) · [MAPDL](ANSYS_INTEGRATION.md) · [Exchange contract](SOLVER_INTERFACE.md)

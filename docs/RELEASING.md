@@ -1,42 +1,11 @@
-# Публикация портативных приложений
+# Releasing the portable applications
 
-Бинарные ZIP/TAR.GZ и распакованные приложения остаются вне Git.
-Пользовательские загрузки хранятся в GitHub Releases; workflow —
-[Portable release](https://github.com/AristarhK/Numerical-Toolkit/actions/workflows/release.yml).
+Set the workspace version, update Cargo.lock, run formatting, Clippy, tests and numerical acceptance. Review the source and merge it. Push an annotated tag `vX.Y.Z` at the reviewed commit. The tag must match the workspace version and include the release workflow and smoke-test script. [Portable release workflow](https://github.com/AristarhK/Numerical-Toolkit/actions/workflows/release.yml)
 
-Для новой версии обновите версию workspace и Cargo.lock обычным процессом
-разработки, проверьте исходники и отправьте версионный тег `vX.Y.Z`.
-Версия тега должна совпадать с `[workspace.package].version`.
-Тег должен содержать workflow и `scripts/smoke-portable.py`.
-Workflow собирает GUI, CLI и SDK с `--release --locked` на Ubuntu 24.04 и
-Windows Server 2022 (MSVC со статическим CRT). Системные графические
-библиотеки и драйвер OpenGL остаются требованиями платформы.
+The workflow builds the release-mode CLI, GUI and SDK with the lockfile on Ubuntu 24.04 and Windows Server 2022 (MSVC static CRT). It checks SHA-256, extracts each archive, exercises the SDK and CLI, opens the GUI and checks SQLite. The Windows runner uses a checksum-verified software OpenGL driver in the test copy. Distributed archives rely on the host's supported graphics driver.
 
-Перед публикацией проверяются SHA-256, распаковка, обязательные файлы,
-версия обоих приложений, загрузка SDK, расчёт корня x² − 2, видимое окно GUI
-и целостность созданной SQLite-базы. PATH дочерних приложений содержит только
-системные каталоги. Windows CI использует проверенный по SHA-256 программный
-драйвер Mesa в распакованной тестовой копии: у hosted runner нет GPU-драйвера.
-Mesa не добавляется в публикуемый архив. Это проверка Windows с программным
-OpenGL, а не проверка всех видеокарт пользователя.
+After both native jobs succeed, GitHub Releases receives the two archives and their SHA-256 files. Existing assets are protected against accidental replacement. GitHub's automatic source archives are separate from the runnable kits.
 
-После успеха обеих платформ workflow прикрепляет два архива и два файла
-`.sha256` к существующему релизу или создаёт релиз для тега. Имеющиеся assets
-не перезаписываются автоматически. Обычный исходный архив GitHub (Source
-code) не заменяет эти готовые приложения.
+For a rehearsal, select **Run workflow**, give an existing release tag, disable `publish` and leave `archive_ref` empty. For recovery of the original 1.0.0 assets, the source was `origin/dist/v1.0.0` and their checksums matched the historical tag. Keep binary archives outside the source tree.
 
-Через **Run workflow** можно указать существующий тег. Для проверки сборки
-без публикации выключите `publish`. Поле `archive_ref` оставьте пустым:
-приложения будут собраны из исходников указанного тега.
-
-Для восстановления v1.0.0 исходные архивы обнаружены в старой ветке
-`dist/v1.0.0`; их SHA-256 совпадают с файлами в теге v1.0.0. Однократный
-режим восстановления использует `tag=v1.0.0`,
-`archive_ref=origin/dist/v1.0.0`. Он проверяет сохранённые архивы вместо
-повторной сборки. Новые бинарные файлы в Git добавлять не следует.
-
-Проверка загрузки без авторизации: скачайте оба архива и обе суммы по ссылкам
-из README обычным HTTP-клиентом без GitHub token/cookies. В каталоге загрузки
-выполните `sha256sum -c *.sha256` (Linux) или сравните `Get-FileHash -Algorithm
-SHA256` с файлом `.sha256` (Windows). Распакуйте весь архив в доступную для
-записи папку; в Windows запустите `ntk.exe`.
+After publication, download both archives and their checksum files without a GitHub token. In Linux run `sha256sum -c *.sha256`. In PowerShell compare `Get-FileHash -Algorithm SHA256` with the corresponding checksum. Extract the entire archive and launch the app from a writable directory.

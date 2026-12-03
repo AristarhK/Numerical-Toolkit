@@ -236,7 +236,7 @@ fn manual(command: ManualCommand) -> Result<()> {
     let _lock = match &command {
         ManualCommand::Start { state, .. }
         | ManualCommand::Ask { state }
-        | ManualCommand::Tell { state, .. } => Some(solver::lock_state(state)?),
+        | ManualCommand::Tell { state, .. } => Some(ntk_runtime::lock_state(state)?),
         ManualCommand::Export { .. } => None,
     };
     match command {

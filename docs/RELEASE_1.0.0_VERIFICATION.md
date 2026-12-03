@@ -1,36 +1,14 @@
-# Проверка распространения NTK 1.0.0 — 2 декабря 2026
+# NTK 1.0.0 release verification
 
-В существующий [Release v1.0.0](https://github.com/AristarhK/Numerical-Toolkit/releases/tag/v1.0.0)
-добавлены два готовых архива и соответствующие `.sha256`.
-Восстановлены исходные файлы из `dist/v1.0.0`; контрольные суммы совпадают
-с сохранёнными в теге v1.0.0. Повторная упаковка не выполнялась.
+On December 2, 2026, the two portable archives were restored from `dist/v1.0.0` and attached with their SHA-256 files to the existing release. Their digests match those recorded at the original tag. [Release v1.0.0](https://github.com/AristarhK/Numerical-Toolkit/releases/tag/v1.0.0)
 
-| Архив | Байты | SHA-256 |
+| Archive | Bytes | SHA-256 |
 |---|---:|---|
 | `ntk-1.0.0-linux-x86_64.tar.gz` | 7420698 | `2b12a70138dc915612b9bae7354e9be29444afade53993148e6d8394dca10eb9` |
 | `ntk-1.0.0-windows-x64.zip` | 7579713 | `88c4e4997c557a23fd1288b6a1137683814a4d49f7e0532abc876f98ccbbcfc4` |
 
-[Проверка и публикация](https://github.com/AristarhK/Numerical-Toolkit/actions/runs/46813106211)
-прошли на Ubuntu 24.04 и Windows Server 2022 x64. Проверены распаковка,
-обязательные файлы, версии GUI и CLI, загрузка SDK, вычисление √2, видимое
-окно GUI и целостность SQLite в рабочем каталоге с пробелами и кириллицей.
-PATH дочерних приложений исключает инструменты разработки.
+Ubuntu 24.04 and Windows Server 2022 x64 runners extracted the archives, checked required files, queried GUI and CLI versions, loaded the SDK and solved x²−2 = 0. Both opened a visible GUI window and checked SQLite integrity in a workspace with spaces and Cyrillic characters. The application ran with development tools removed from its PATH. [Verification and publication](https://github.com/AristarhK/Numerical-Toolkit/actions/runs/46813106211)
 
-Windows GUI испытан нативно с программным OpenGL Mesa: у GitHub runner нет
-GPU-драйвера. Mesa добавлялась только в распакованную тестовую копию,
-а не в опубликованный ZIP. На пользовательском ПК требуется рабочий драйвер
-OpenGL. Испытания всех видеокарт и Windows 10/11 этим не заменяются.
+The Windows runner used a software Mesa OpenGL driver in its extracted test copy. The published Windows kit uses the host's OpenGL driver. Additional graphics hardware and Windows 10/11 configurations require their own tests.
 
-Оба опубликованных архива и обе суммы скачаны обычным HTTP-клиентом
-без Authorization и Cookie: все четыре ответа HTTP 200, SHA-256 загруженных
-архивов совпадают. Новые бинарные архивы в Git не добавлялись; математическое
-ядро, зависимости и численные методы не изменялись.
-
-Для следующих версий настроен [workflow](../.github/workflows/release.yml):
-сборка из версионного тега, проверки на обеих платформах и публикация только
-после их успеха. [Инструкция для сопровождающих](RELEASING.md).
-
-[Контрольная сборка из исходников тега v1.0.0](https://github.com/AristarhK/Numerical-Toolkit/actions/runs/46813138900)
-также прошла на обеих платформах: Linux GNU и Windows MSVC, включая упаковку,
-проверку сумм и полный portable smoke test. Публикация этого контрольного
-запуска была явно выключена; исходные архивы релиза не заменены.
+An anonymous HTTP client downloaded both archives and their checksum files. All four requests returned HTTP 200 and both archive digests matched. A separate rehearsal built from the source tag on Linux GNU and Windows MSVC, packaged both applications, verified their digests and ran the complete portable smoke test with publication disabled. [Source rebuild](https://github.com/AristarhK/Numerical-Toolkit/actions/runs/46813138900) · [Release workflow](../.github/workflows/release.yml) · [Maintainer instructions](RELEASING.md)

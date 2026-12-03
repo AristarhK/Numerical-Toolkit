@@ -1,0 +1,43 @@
+{
+  "kind": "compare1d",
+  "input_unit": "W",
+  "output_unit": "degC",
+  "measurement_source": "rounded_historical_comsol",
+  "train": [
+    [
+      1000,
+      191.742
+    ],
+    [
+      5000,
+      582.504
+    ],
+    [
+      9000,
+      892.762
+    ]
+  ],
+  "holdout": [
+    [
+      3000,
+      409.2504
+    ],
+    [
+      7000,
+      739.141
+    ],
+    [
+      10400,
+      1015.0
+    ]
+  ],
+  "sweep": {
+    "method": "pchip",
+    "points": 95,
+    "bounds": [
+      1000,
+      10400
+    ],
+    "csv": "results/tungsten-sweep.csv"
+  }
+}

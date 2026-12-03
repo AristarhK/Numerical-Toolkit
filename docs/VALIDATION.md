@@ -1,34 +1,39 @@
-# Проверка NTK
+# Verification
 
-Для 1.0 соберите пример C из `sdk/examples/study.c` и выполните `python scripts/validate-sdk.py --kit <распакованный-каталог> --c-client <программа>`. Проверка сравнивает отчёты SDK и CLI для всех 14 типов заданий, воспроизводит поиск корня и проверяет управление памятью C и независимые вызовы из четырёх потоков. [Руководство SDK](SDK.md)
+For 1.2 run the following commands from the source checkout. The engineering acceptance uses archived COMSOL observations and a separate deterministic executable. It checks held-out predictions, fixed-budget Pareto quality, interrupted evaluations, profile identity and restoring a verified result without another solve. See the engineering guide for expected values and licensed workstation checks. [Engineering guide](ENGINEERING_1.2.md)
 
-Для 0.5 `scripts/validate-advanced.py` сравнивает средние и стандартные отклонения прогноза с независимым решением системы, проверяет выбор точек по EI, пересчитывает чувствительность по фактическим ответам и сверяет квадратуру со SciPy.
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo build --release --locked -p ntk-cli -p ntk-gui -p ntk-sdk
+python3 scripts/validate-engineering.py --binary target/release/ntk-cli
+python3 scripts/validate-scipy.py --binary target/release/ntk-cli --output-prefix /tmp/ntk-roots
+```
 
-## Проверка 0.4
+For the packaged library, compile the C example and run `python3 scripts/validate-sdk.py --kit <extracted-kit> --c-client <client>`. The test exercises CLI/SDK study results, restored root sessions, C allocation and ownership, and parallel calls. The original 1.0 suite covered 14 study types. [SDK reference](SDK.md)
 
-Скрипт `scripts/validate-numerical.py` сравнивает отчёты CLI со SciPy и аналитическими решениями. Опция `--ngspice` добавляет проверку максимальной передачи мощности на внешнем решателе. Тест параллельного запуска требует, чтобы два внешних процесса встретились в одной точке синхронизации, и проверяет порядок результатов. [Примеры запуска](NUMERICAL_ACCELERATION.md)
+`scripts/validate-advanced.py` compares GP means and standard deviations with an independent linear-system solution. It verifies expected improvement, revisits sensitivity estimates from actual evaluations and checks quadrature against SciPy. `scripts/validate-numerical.py` covers optimization and interpolation. Its optional `--ngspice` argument enables the maximum-power-transfer circuit. A separate test synchronizes two external processes and checks output order. [Numerical studies](NUMERICAL_ACCELERATION.md)
 
-## Проверка 0.3 Solver Connect
+For solver adapters, run the packaged examples and compare the ngspice voltage divider output with Vin/3. Use `cargo test --locked -p ntk-cli --test connect` to test child processes, recovery and cache handling. A licensed installation and reference model are required for an independent commercial solver comparison. [Solver guide](SOLVER_CONNECT.md)
 
-Из каталога распакованной сборки выполните примеры в `docs/SOLVER_CONNECT.md`. Для проверки реального решателя используйте профиль ngspice и сравните результат делителя с Vᵢₙ/3. Автотесты `cargo test --locked -p ntk-cli --test connect` проверяют запуск дочернего процесса, восстановление состояния, кэш, а на Unix также аргументы COMSOL/MAPDL и отрицательные исходы. Для коммерческих решателей отдельно требуется сравнение с ручным решением в соответствующей версии продукта. [Результаты](../STATUS.md)
+## Verify desktop and SQLite in 0.2
 
-## Проверка desktop и SQLite в 0.2
+To check, use an empty writable directory. Go through the following scenarios in the unpacked distribution of the platform for which you are recording the results.
 
-Для проверки используйте пустой доступный для записи каталог. Пройдите следующие сценарии в распакованном дистрибутиве той платформы, для которой записываете результаты.
-
-| Сценарий | Наблюдаемый результат |
+| Script | Observable result |
 |---|---|
-| Создать синтетический нагреватель с параметрами по умолчанию | Выходной отчёт показывает остановку по допуску и мощность около 47,53049 кВт. Число точек в таблице совпадает со счётчиком вычислений |
-| Создать ручной эксперимент, при `P=1` передать `T=31.96`, закрыть окно | Повторный запуск с той же базой сохраняет первый шаг и предлагает `P=100` |
-| Открыть один ручной эксперимент в двух окнах и ответить на одну точку дважды | После первой принятой записи второе окно показывает конфликт ревизии. Обновление показывает зафиксированную точку и её продолжение |
-| Экспортировать историю текущей ревизии | CSV и JSON содержат те же вычисления, что и таблица. Имена файлов содержат идентификатор и ревизию |
-| Импортировать полный `--state` из CLI через `ntk --import` | Открывается новая запись с той же историей и ожидающей точкой. Исходный файл остаётся доступен CLI |
+| Create a synthetic heater with default parameters | The output report shows a stop at tolerance and a power of about 47.53049 kW. The number of points in the table coincides with the calculation counter |
+| Create a manual experiment, enter `T=31.96` at `P=1`, then close the window | Re-launching with the same database restores the first step and offers `P=100` |
+| Open one manual experiment in two windows and respond to one point twice | After the first accepted entry, the second window shows the revision conflict. The update shows the fixed point and its continuation |
+| Export current audit history | CSV and JSON contain the same calculations as the table. File names contain identifier and audit |
+| Import full `--state` from CLI through `ntk --import` | A new record opens with the same history and pending point. The original file remains available to the CLI |
 
-Запишите версию исполняемых файлов, команду запуска, платформу, статус пройденных сценариев и размер распакованного комплекта. Для Windows укажите, где выполнен запуск программы — в нативной системе или под Wine. Для выпуска результаты собраны в [STATUS.md](../STATUS.md).
+Write down the executable version, the startup command, the platform, the status of the scripts passed and the size of the unpacked kit. For Windows, specify whether the program runs on the native system or under Wine. For release, the results are collected in [STATUS.md](../STATUS.md).
 
-## Численные проверки, введённые в 0.1
+## Numerical checks introduced in 0.1
 
-Численные тесты проверяют реализацию алгоритмов на функциях с известными свойствами и поведение при неверных данных. Тесты контракта проверяют семантику запросов/результатов. Проверки runtime подтверждают сохранение и возобновление ask/tell. Эти проверки не являются физической валидацией модели нагревателя или интеграцией с COMSOL/ANSYS.
+Numerical tests test the implementation of algorithms on functions with known properties and behavior with incorrect data. Contract tests check the semantics of requests/results. Runtime checks confirm the retention and renewal of ask/tell. These checks are not physical validation of the heater model or integration with COMSOL/ANSYS.
 
 ```sh
 cargo fmt --all -- --check
@@ -37,38 +42,38 @@ cargo test --workspace --locked
 cargo build --release --locked
 ```
 
-Фактические числа тестов и результаты исполнения фиксируются в `../STATUS.md`; текущий исходный код тестов является точным перечнем реализованных проверок.
+Actual test numbers and performance results are recorded in the `../STATUS.md`; the current test source code is an accurate list of the tests performed.
 
-## Матрица задач
+## Task matrix
 
-| Класс | Проверяемое свойство |
+| Class class. | Testable property |
 |---|---|
-| Полином `x² − 2` | Сравнение с аналитическим `sqrt(2)` |
-| `cos(x) − x` | Трансцендентный простой корень и известное эталонное значение |
-| Корень на конце | Завершение без лишних внутренних шагов |
-| Несколько корней | Поиск одного корня внутри допустимой скобки, без обещания перечислить все |
-| Кратный корень | Отсутствие гарантии скобочного метода при отсутствии смены знака |
-| Разрыв | Узкая скобка не является доказательством нулевой невязки или непрерывности |
-| NaN/Inf, неверные границы/допуски | Явный отказ с диагностикой |
-| Лимиты и тесные скобки | Различение точности, бюджета и стагнации |
-| Solver failure/nonconvergence | Запрет использовать невалидный результат как значение функции |
-| Сохранение и ask/tell | Совпадение автоматической и возобновлённой последовательности |
+| Pauline. `x² − 2` | Comparison with analytical `sqrt(2)` |
+| `cos(x) − x` | Transcendental simple root and known reference value |
+| Root at the end | Completion without unnecessary internal steps |
+| Multiple roots | Searching for one root inside an acceptable bracket, without promising to list everything |
+| Red root. | No guarantee of bracket method in the absence of a change of sign |
+| Gap | A narrow bracket is not proof of zero residual or continuity. |
+| NaN/Inf, incorrect boundaries/tolerances | Explicit denial of diagnosis |
+| Limits and brackets | Distinguish between accuracy, budget and stagnation |
+| Solver failure/nonconvergence | Prohibition to use a invalid result as a function value |
+| Save and ask/tell | Coincidence of automatic and resumed sequence |
 
-Для независимых расширенных сравнений рекомендованы SciPy `brentq`/`bisect` с одинаковыми допусками и зафиксированной версией. Такая зависимость нужна только внешнему проверочному окружению; базовой программе Python не требуется. Архив сравнения NTK 0.1 от 1 декабря 2026 года: [протокол SciPy](../benchmarks/reference-scipy.md), [данные](../benchmarks/reference-scipy.json). Команда разработки: `python3 scripts/validate-scipy.py`.
+SciPy recommended for independent extended comparisons `brentq`/`bisect` with the same tolerances and the recorded version. This dependency is only needed by the external verification environment; the basic Python program is not required. NTK 0.1 Comparison Archive dated December 1, 2026: [SciPy protocol](../benchmarks/reference-scipy.md), [data](../benchmarks/reference-scipy.json). The development team: `python3 scripts/validate-scipy.py`.
 
-Тесты `ntk-optimize/tests/landscapes.rs` проверяют Rosenbrock, Himmelblau, Rastrigin и Ackley с заданными начальными точками и бюджетами.
+The `ntk-optimize/tests/landscapes.rs` tests check Rosenbrock, Himmelblau, Rastrigin and Ackley with given starting points and budgets.
 
-## Бенчмарки
+## Benchmark
 
 ```sh
 ./target/release/ntk-cli benchmark --output benchmarks/latest --repeats 100
 ./target/release/ntk-cli demo --output results/heater
 ```
 
-Для поиска корней сравниваются одинаковые требуемые допуски. Отчёт должен сохранять число вычислений, итерации, фактическую ошибку и невязку, время и причину остановки. Uniform Sweep 0,5 кВт используется как инженерная базовая линия с другой дискретизационной точностью; он не обязан выполнить строгий допуск root finding.
+To find roots, the same required tolerances are compared. The report should store the number of calculations, iterations, actual error and residual, time and reason for the stop. The 0.5 kW Uniform Sweep is used as an engineering baseline with different sampling accuracy; it is not required to meet the strict root finding tolerance.
 
-Времена микрозадач зависят от CPU, оптимизации, нагрузки и измерительных накладных расходов. Число вычислений функции полезно для оценки дорогих внешних расчётов, но не доказывает их фактическое ускорение. Потребление памяти процесса и размер сборки фиксируются отдельно, с указанием способа измерения. При отсутствии измерения пишется «не измерено».
+Microtask times depend on CPU, optimization, load, and measurable overhead. The number of computations of a function is useful for estimating expensive external calculations, but does not prove their actual acceleration. Process memory consumption and assembly size are recorded separately, indicating the method of measurement. In the absence of a measurement, it is written “not measured”.
 
-## Воспроизводимость
+## Reproducibility
 
-Сохраняйте Cargo.lock, версии rustc/cargo, ОС/архитектуру, release-профиль, команду запуска и параметры. Для настоящего решателя дополнительно нужны версия адаптера/решателя, модель и её хеш, Study, единицы, требуемая точность и исходные выходы. Повторное использование истории после изменения физической модели недопустимо.
+Save Cargo.lock, rustc/cargo versions, OS/architecture, release profile, start command and settings. For a real solver, an adapter/solver version, model and its hash, Study, units, required accuracy and initial outputs are additionally needed. Reuse of history after a change in the physical model is unacceptable.

@@ -1,0 +1,7 @@
+Pset_W,power_kW,Tmax_degC_at_10s,frequency_kHz,cold_seconds,cache_read_seconds,source
+1000,1,191.742,66,400.487,0.216,rounded_historical_comsol
+3000,3,409.2504,66,,,rounded_historical_comsol
+5000,5,582.504,66,,,rounded_historical_comsol
+7000,7,739.1410,66,,,rounded_historical_comsol
+9000,9,892.762,66,,,rounded_historical_comsol
+10400,10.4,1015.0000,66,1179.293,,rounded_historical_comsol

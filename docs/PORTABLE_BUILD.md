@@ -1,47 +1,29 @@
-# Портативная сборка NTK 1.0
+# Building the portable kit
 
-В архиве находятся GUI `ntk`, CLI `ntk-cli`, русское руководство, описание численных методов, библиотека SDK, заголовок C, модуль Python, профили подключения решателей и примеры численных исследований. Windows-бинарники имеют расширение `.exe`. Скопируйте распакованный каталог на диск или USB-накопитель и запустите `ntk`. Приложение использует SQLite, встроенную в бинарник. Готовая поставка работает без установки Rust, Python или Java.
+The kit contains the native GUI, CLI, SDK, headers, Python wrapper, examples, solver profiles, studies, English manuals and benchmark data. SQLite is linked into the executable. Rust, Java and Python are unnecessary for standalone numerical runs. External solvers retain their own installation and license requirements.
 
-По умолчанию GUI создаёт базу `experiments/ntk.sqlite3` рядом с исполняемым файлом. Для рабочего каталога на другом диске используйте `ntk --workspace PATH`. Путь экспорта выбирается в окне эксперимента. Для CLI относительные пути отсчитываются от текущего каталога. Для путей с пробелами и кириллицей используйте кавычки. База SQLite и выгруженные результаты должны быть доступны на запись обычному пользователю.
+## Linux x86_64
 
-## Сборка для Linux x86_64
-
-Нужны Rust stable, системный C-компилятор, `pkg-config` и библиотеки графического стека, подходящие для сборки eframe/glutin/winit. Скрипту упаковки нужны Bash, GNU coreutils, `file` и `tar`. Выполните в исходном репозитории:
+Use stable Rust, a system C compiler, pkg-config, X11/Wayland and OpenGL libraries required by eframe/glutin/winit. The packager needs Bash, GNU coreutils, file and tar. Build and verify with the project lockfile.
 
 ```sh
-bash scripts/package-portable.sh
+cargo build --release --workspace --locked
+bash scripts/package-portable.sh --binaries target/release --output-dir dist
+cd dist
+sha256sum -c ntk-1.2.0-linux-x86_64.tar.gz.sha256
 ```
 
-Скрипт собирает `ntk-gui`, `ntk-cli` и `ntk-sdk` в профиле release с `Cargo.lock`, затем создаёт `portable/NTK-Portable-1.0.0-linux-x86_64`, архив `portable/ntk-1.0.0-linux-x86_64.tar.gz` и соседний файл `.sha256`. Начальная загрузка зависимостей нужна только разработчику. Если кэш уже заполнен, используйте `CARGO_NET_OFFLINE=true`.
+The GUI requires a graphical session, a compatible glibc runtime and an OpenGL driver. Hosted verification uses Ubuntu 24.04 with Xvfb. From a different Linux distribution, check the binary's dynamic dependencies and glibc requirements on the target machine before deployment.
 
-В Ubuntu/Debian для X11 GUI установите системные библиотеки: `sudo apt-get install libxkbcommon-x11-0 libgl1 libegl1`. Это библиотеки графического окружения, а не инструменты разработки.
+## Windows x64
 
-После распаковки Linux GUI требует доступной графической сессии X11 или Wayland, системной библиотеки glibc и рабочего драйвера OpenGL/EGL. Для проверки динамических зависимостей используйте `ldd ./ntk` и `ldd ./ntk-cli`. У приложенного GNU-бинарника GUI старшая требуемая версия символов — GLIBC_2.39. Проверка запуска выполнена на glibc 2.41 в сеансе X11.
-
-## Сборка для Windows x64
-
-На Windows установите Rust stable и MSVC Build Tools для x64. В PowerShell из корня репозитория запустите:
+Use stable Rust, the x86_64-pc-windows-msvc target, Visual Studio C++ build tools and the Windows SDK. The native packager builds a static MSVC runtime and includes the import library for C clients.
 
 ```powershell
-.\scripts\package-portable.ps1
+.\scripts\package-portable.ps1 -OutputDir dist
+Get-FileHash .\dist\ntk-1.2.0-windows-x64.zip -Algorithm SHA256
 ```
 
-Скрипт собирает GUI, CLI и SDK с target `x86_64-pc-windows-msvc`. Для этого target в `.cargo/config.toml` включён статический CRT. Скрипт создаёт `portable/NTK-Portable-1.0.0-windows-x64`, `portable/ntk-1.0.0-windows-x64.zip` и `.sha256`. На рабочем компьютере пользователя нужны Windows x64 и драйвер OpenGL; инструменты разработки нужны для сборки из исходников.
+Compare the digest with the adjacent `.sha256` file. Windows requires a working OpenGL driver. To package prebuilt binaries, supply `-Binaries DIR`. The Bash packager also accepts `--platform windows-x64 --binaries DIR` and verifies the PE architecture before creating a ZIP. Cross-compilation and native Windows runtime verification are separate steps.
 
-Для уже собранных Windows PE-файлов задайте `-Binaries DIR` в PowerShell. На Linux эквивалентная команда использует `zip` и проверяет формат и архитектуру обоих исполняемых файлов:
-
-```sh
-bash scripts/package-portable.sh --platform windows-x64 --binaries target/x86_64-pc-windows-gnu/release
-```
-
-## Выбор каталога и проверка архива
-
-`--output-dir DIR` в Bash и `-OutputDir DIR` в PowerShell задают родительский каталог для дистрибутива, архива и контрольной суммы. Все три имени должны быть свободны. Для повторной упаковки укажите отдельный выходной каталог. Это сохраняет существующие SQLite-базы и файлы экспериментов, которые пользователь мог добавить в распакованную копию.
-
-Скрипты включают только программные файлы и документы из исходного дерева. В `adapters` находятся профили и открытые примеры моделей. Каталоги `config`, `experiments`, `results` и `logs` создаются пустыми. Ограничение 50 000 000 байт проверяется по сумме размеров файлов до сжатия.
-
-Для проверки загрузки в Linux выполните `sha256sum -c ntk-1.0.0-linux-x86_64.tar.gz.sha256` из каталога с архивом. В PowerShell сравните хеш, полученный через `Get-FileHash .\ntk-1.0.0-windows-x64.zip -Algorithm SHA256`, с содержимым соседнего файла `.sha256`. Подробный протокол проверки платформ хранится в `STATUS.md` исходного репозитория.
-
-## Автоматические релизы
-
-[Публикация через GitHub Actions и восстановление релиза](RELEASING.md).
+Each packager creates a versioned directory, an archive and a checksum under the selected output directory. It refuses to overwrite an existing workspace. The uncompressed file payload is limited to 50,000,000 bytes. Extract the complete directory to writable storage. The default GUI database is `experiments/ntk.sqlite3` beside the executable. Choose `--workspace PATH` for a different location. [Release procedure](RELEASING.md)
