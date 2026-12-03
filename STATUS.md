@@ -4,7 +4,7 @@ The common CLI, GUI and SDK study engine supports measured operating points, sma
 
 # NTK 1.1.0 - Adaptive Gaussian processes
 
-In CLI, GUI and SDK, the AHGP study is available. At independent bus points, the previous kriging gave a smaller maximum error, and on the archival heater, the optimized GP gave a smaller RMSE. To run COMSOL directly, Windows path processing, process environment and calculation diagnostics are updated. The cause of the library boot error on the source machine requires verification with the COMSOL installed. [Comparison of models](docs/SURROGATES_1.1.md) · [Launch verification](docs/COMSOL_INTEGRATION.md)
+In CLI, GUI and SDK, the AHGP study is available. At held-out busbar points, the previous kriging gave a smaller maximum error, and on the archival heater, the optimized GP gave a smaller RMSE. To run COMSOL directly, Windows path processing, process environment and calculation diagnostics are updated. The cause of the library loader error on the source machine requires verification with the COMSOL installed. [Comparison of models](docs/SURROGATES_1.1.md) · [Launch verification](docs/COMSOL_INTEGRATION.md)
 
 # NTK 1.0.0 – Universal Engineering SDK
 
@@ -25,7 +25,7 @@ SHA-256 checksums and archives are verified, and the C header, Python module, ca
 
 - We passed 88 Rust tests, formatting, Clippy and both release builds, tested Rosenbrock, Himmelblau, Rastrigin and Ackley with predefined starting points and budgets, handling erroneous queries and damaged state. [Analytical problems of optimization](crates/ntk-optimize/tests/landscapes.rs)
 - Linux and Windows compared the full Python SDK and CLI reports for all 14 job types. Linux matched the numerical fields exactly. Windows Wine had a maximum absolute divergence of 6.7 × 10−16. 64 calls from four threads were tested, error handling and forwarding the continued root search. [Linux, CPython 3.12.14](benchmarks/sdk-1.0/linux-sdk.json) · [Windows under Wine, CPython 3.11.9](benchmarks/sdk-1.0/windows-sdk.json)
-- Client C is assembled for both architectural purposes from a complete header and example. On both platforms, it received 2.666666666665 for the x2 integral. [0, 2]. In both graphics applications, a complete integration task was performed on five unevenly located nodes.
+- The C example was compiled for both architectures with the packaged header. Both returned 2.6666666666666665 for the integral of x² on [0, 2]. In both graphics applications, a complete integration task was performed on five unevenly located nodes.
 - Numerical methods were retested against SciPy 1.17.0 and analytical solutions. 12 analytical tests and 12 comparisons with SciPy were performed for the roots. In ngspice 44.2 Bayesian search for 16 estimates restored a maximum power of 25 mW at a load of 1000 ohms [Root comparison](benchmarks/sdk-1.0/roots.md) · [Interpolation and optimization](benchmarks/sdk-1.0/numerical.json) · [Krieging, sensitivity and ngspice](benchmarks/sdk-1.0/advanced.json)
 - Version 1.0 read the stored state of the heater with the `schema_version: 1` field from the first phase. Export reproduced the previous report in its entirety, including the history of the calculations. [Reference state](benchmarks/heater-demo/brent-experiment.json)
 

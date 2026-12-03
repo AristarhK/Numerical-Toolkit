@@ -1,64 +1,18 @@
 # NTK 1.0 requirements
 
-Version 1.0 adds a stable front-end for studies and step-by-step root finding. The contract and verifiable formats are listed in the [SDK guide](SDK.md).
+This document records the requirements of the 1.0 release and its preceding milestones. The roadmap tracks subsequent releases. [Roadmap](ROADMAP.md)
 
-The composition 0.5 includes Gaussian process models, Bayesian and two-level optimization, Morris, Sobol and tabular integration.
+| Milestone | Required behavior | Evidence |
+|---|---|---|
+| Numerical Foundation, 0.1 | Standalone Rust workspace with a lockfile. Bisection and Brent–Dekker accept typed outputs, check endpoint signs and nonfinite values, enforce tolerances and budgets, and record a reproducible ask/tell history. The CLI exports JSON and CSV. The synthetic heater also exports SVG and Markdown. | [Numerical methods](NUMERICAL_METHODS.md) · [0.1 results](../STATUS-0.1.md) |
+| Portable Desktop, 0.2 | Native English/Russian desktop interface. Set the method, interval, target, tolerances and budget. Show the next input, measurements, residual graph, log and stop reason. Resume transactions from SQLite, import a CLI state, and export an audit history. | [0.2 results](../STATUS-0.2.md) |
+| Solver Connect, 0.3 | Use Generic, COMSOL Batch and MAPDL Batch profiles. Support queued evaluations, cancellation and timeouts. Preserve run logs and diagnostic files. Cache identity covers the model, declared resources, executable, settings and request. | [Solver guide](SOLVER_CONNECT.md) · [0.3 results](../STATUS-0.3.md) |
+| Numerical Acceleration, 0.4 | Run scalar and multivariate optimization, sampling, adaptive sweeps, interpolation, least squares and spatial or temporal convergence studies. Evaluate independent design points in parallel. | [Study guide](NUMERICAL_ACCELERATION.md) · [0.4 results](../STATUS-0.4.md) |
+| Advanced Numerical Toolkit, 0.5 | Fit Gaussian processes, run Bayesian and two-level optimization, compute Morris and Sobol sensitivity measures, and integrate tabulated data. | [Advanced methods](ADVANCED_TOOLKIT.md) · [0.5 results](../STATUS-0.5.md) |
+| Universal Engineering SDK, 1.0 | Provide stable external study and step-by-step root operations, a C ABI, Rust interface, optional Python bindings, schemas and examples. Package the GUI and CLI alongside the library. | [SDK contract](SDK.md) · [Release verification](RELEASE_1.0.0_VERIFICATION.md) |
 
-## Numerical Acceleration
+## Portability and reproducibility
 
-One-dimensional and multidimensional optimization, sampling and adaptive sweeps, interpolation and least squares, grid and temporal convergence analysis. Independent points of a uniform grid or multidimensional plan can be executed in parallel. Working examples for GUI and CLI are attached to a portable assembly. [Composition and parameters](NUMERICAL_ACCELERATION.md)
+Target Windows 10/11 x64 and Linux x86_64. Measure the extracted file payload against the 50 MB target and verify each platform separately. The standalone application runs offline. Users select a writable workspace and use the native GUI or CLI without installing a developer toolchain. COMSOL and MAPDL batch profiles require the corresponding solver installation. [Package status](../STATUS.md)
 
-## Solver Connect
-
-`ntk-adapters` runs configured Generic, COMSOL Batch and MAPDL Batch profiles. CLI and GUI keep the progress of root search. CLI also takes the queue of independent points. When you stop, the logs and files of a particular run remain. Cache takes into account the model, its declared dependencies, program, settings and full query. Industrial adapters are open for validation on licensed installations. [Examples of profiles and commands](SOLVER_CONNECT.md)
-
-## Portable Desktop
-
-| Requirement 0.2 | Implementation |
-|---|---|
-| Native interface | `ntk-gui` on egui/eframe, executable file `ntk`, languages RU and EN |
-| Working area | Selection of method, interval, purpose, tolerances and budget, manual input and analytical demonstration |
-| Monitoring of calculations | Next point, current reason for stopping, measurement table, graph of the residual module, journal |
-| History and continuation | `ntk-storage`SQLite with full verifiable snapshot, transactions and audit verification |
-| Retention of user data | Pathway `--workspace`Transfer of the full CLI state through `--import`Export catalogue CSV/JSON |
-| Portable kit | GUI and CLI for the same platform in the same directory. The target limit of useful files is 50 MB. |
-
-The test protocols, sizes, and scope of the tests on Linux and Windows are stored in the [STATUS.md](../STATUS.md).
-
-## Numerical Foundation
-
-Step 0.1 formed the core and the CLI. This function is included in 0.2.
-
-| Requirement 0.1 | Implementation/verification |
-|---|---|
-| Rust Stable Workspace | Five crates, Cargo.lock, no dependence on other user projects |
-| Independent Numerical Core | `ntk-roots`, without GUI and file I/O |
-| Bisection and Brent–Dekker | Tolerances for x and residual, limits, history, reasons for stopping |
-| Incorrect data | Check boundaries, tolerances, NaN/Inf, waiting for the ask/tell point |
-| Solver-interface | Typed parameters/units, model, study, accuracy, outputs, status/convergence |
-| Manual mode. | Serialized state and CLI start/ask/tell/export |
-| Demonstration | Clearly synthetic heater, two methods and uniform sweep |
-| Exports | JSON and CSV; demo also creates SVG and Markdown report |
-| Checks. | `cargo fmt`, `cargo clippy`, `cargo test`Release build and CLI measurements |
-| Portability | Ready-made CLI does not need Rust/Python/Java; custom paths; local state |
-| Facts report | `STATUS.md` and results of measurements |
-
-## Target requirements for the next phases
-
-Windows 10/11 x64 and Linux x86_64 are target platforms. Verification of Linux is not a substitute for checking Windows. Distribution size up to 50 MB is the target limit; the current actual size should be taken from the `STATUS.md`, not from this requirement.
-
-Parallel performance of sweeps is available in 0.4.
-
-Secant, Newton-Raphson, Ridder and the rest of the methods from the full task have not yet been implemented, promising methods are listed in the `ROADMAP.md`.
-
-A COMSOL or MAPDL batch run requires a separate solver installation.
-
-## Non-functional limitations
-
-- The basic program does not require registration, cloud authorization, telemetry, or networking.
-- The history, tolerances, method and identifiers of the model must be stored for reproduction.
-- Unsuccessful calculation cannot be substituted for function value.
-- The value of the root in brackets is conditional with respect to continuity.
-- The original engineering models do not change.
-- The user selects the results directory; the entry to the system directories is not required.
-- A new open license is not added. The repository retains the pre-existing MIT `LICENSE`; its status remains with the owner.
+Keep model identity, method, tolerances, solver outputs and history for each experiment. Preserve the original engineering model and record failed evaluations separately from valid function values. Bracketed root guarantees assume continuity and reliable signs. The project retains its MIT license. [Solver contract](SOLVER_INTERFACE.md) · [License](../LICENSE)

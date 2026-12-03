@@ -1,28 +1,33 @@
-# Verification of NTK
+# Verification
 
-For 1.0, gather an example C from `sdk/examples/study.c` and run `python scripts/validate-sdk.py --kit <extracted-kit> --c-client <client>`. Verification compares SDK and CLI reports for all 14 job types, plays root search, and checks memory management C and independent calls from four threads. [SDK Guidelines](SDK.md)
+For 1.2 run the following commands from the source checkout. The engineering acceptance uses archived COMSOL observations and a separate deterministic executable. It checks held-out predictions, fixed-budget Pareto quality, interrupted evaluations, profile identity and restoring a verified result without another solve. See the engineering guide for expected values and licensed workstation checks. [Engineering guide](ENGINEERING_1.2.md)
 
-For 0.5, the `scripts/validate-advanced.py` compares the average and standard deviations of the forecast with the independent solution of the system, checks the selection of points by EI, recalculates the sensitivity from the actual answers and squares with SciPy.
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo build --release --locked -p ntk-cli -p ntk-gui -p ntk-sdk
+python3 scripts/validate-engineering.py --binary target/release/ntk-cli
+python3 scripts/validate-scipy.py --binary target/release/ntk-cli --output-prefix /tmp/ntk-roots
+```
 
-## Verification 0.4
+For the packaged library, compile the C example and run `python3 scripts/validate-sdk.py --kit <extracted-kit> --c-client <client>`. The test exercises CLI/SDK study results, restored root sessions, C allocation and ownership, and parallel calls. The original 1.0 suite covered 14 study types. [SDK reference](SDK.md)
 
-The `scripts/validate-numerical.py` script compares CLI reports to SciPy and analytics solutions. The `--ngspice` option adds a maximum power transfer check to an external solver. The parallel run test requires two external processes to meet at the same synchronization point, and checks the order of the results. [Examples of launches](NUMERICAL_ACCELERATION.md)
+`scripts/validate-advanced.py` compares GP means and standard deviations with an independent linear-system solution. It verifies expected improvement, revisits sensitivity estimates from actual evaluations and checks quadrature against SciPy. `scripts/validate-numerical.py` covers optimization and interpolation. Its optional `--ngspice` argument enables the maximum-power-transfer circuit. A separate test synchronizes two external processes and checks output order. [Numerical studies](NUMERICAL_ACCELERATION.md)
 
-## Verification of 0.3 Solver Connect
-
-From the unpacked build directory, run examples in `docs/SOLVER_CONNECT.md`. To check the real solver, use the ngspice profile and compare the divisor result with Vin/3. `cargo test --locked -p ntk-cli --test connect` autotests check the start of the child process, state recovery, cache, and on Unix also COMSOL / MAPDL arguments and negative outcomes. Commercial solvers separately require comparison with the manual solution in the corresponding product version. [Results](../STATUS.md)
+For solver adapters, run the packaged examples and compare the ngspice voltage divider output with Vin/3. Use `cargo test --locked -p ntk-cli --test connect` to test child processes, recovery and cache handling. A licensed installation and reference model are required for an independent commercial solver comparison. [Solver guide](SOLVER_CONNECT.md)
 
 ## Verify desktop and SQLite in 0.2
 
-To check, use an empty catalog available for recording. Go through the following scenarios in the unpacked distribution of the platform for which you are recording the results.
+To check, use an empty writable directory. Go through the following scenarios in the unpacked distribution of the platform for which you are recording the results.
 
 | Script | Observable result |
 |---|---|
 | Create a synthetic heater with default parameters | The output report shows a stop at tolerance and a power of about 47.53049 kW. The number of points in the table coincides with the calculation counter |
-| Create a manual experiment, when `P=1` pass on `T=31.96`close the window | Re-launching with the same base saves the first step and offers `P=100` |
+| Create a manual experiment, enter `T=31.96` at `P=1`, then close the window | Re-launching with the same database restores the first step and offers `P=100` |
 | Open one manual experiment in two windows and respond to one point twice | After the first accepted entry, the second window shows the revision conflict. The update shows the fixed point and its continuation |
 | Export current audit history | CSV and JSON contain the same calculations as the table. File names contain identifier and audit |
-| Import full `--state` from CLI through `ntk --import` | A new record opens with the same story and waiting point. The original file remains available to the CLI |
+| Import full `--state` from CLI through `ntk --import` | A new record opens with the same history and pending point. The original file remains available to the CLI |
 
 Write down the executable version, the startup command, the platform, the status of the scripts passed and the size of the unpacked kit. For Windows, specify whether the program runs on the native system or under Wine. For release, the results are collected in [STATUS.md](../STATUS.md).
 

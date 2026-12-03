@@ -12,9 +12,9 @@ The versions follow Semantic Versioning. Up to 1.0, public APIs and status forma
 
 ## 1.1.0 — Gaussian processes and COMSOL Batch
 
-- GP cores and trends are expanded, hyperparameter configuration, factor update and AHGP task in CLI, GUI and SDK v1 are added.
+- Expanded GP kernels and trends, added hyperparameter tuning and factor updates, and exposed AHGP studies through the CLI, GUI and SDK v1.
 - Independent calibration, budget point selection, Benchmark 006 playback and archival heater comparisons are added.
-- COMSOL starts with Windows path processing and a separate process environment. Available to call Model Method, accounting for actual diagnostics and cleaning the private entrance. Industrial testing at a licensed facility remains open.
+- The COMSOL adapter handles Windows paths, isolates the process environment, invokes a Model Method, captures diagnostics and cleans up its private input files. Industrial testing at a licensed facility remains open.
 - The Rust module ntk_core::mesh defines an independent MeshAdapter contract for future adaptive grid integrations.
 
 ## 1.0.0 — Universal Engineering SDK

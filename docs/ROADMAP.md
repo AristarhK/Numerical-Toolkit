@@ -32,9 +32,9 @@ Gaussian process regression and conventional kriging, Bayesian optimization for 
 
 SDK v1 provides ABI C, Rust interface, optional Python module and JSON schemas. All types of numerical research and step-by-step root search are supported. Verification covers analytical problems, batch runs and calls to the finished library by C- and Python clients. [SDK Guidelines](SDK.md) · [Protocol 1.0](../STATUS.md)
 
-## Preparedness criteria
+## Release criteria
 
-The stage is considered to be performed according to working scenarios and evidence: tests, formatting, clippy, assembly, reproducible examples, measurements and current documentation. A module announcement or a successful synthetic task does not confirm industrial integration or physical validation.
+Each milestone requires a runnable example, tests, formatting, Clippy, a portable build and recorded measurements. Industrial integration also requires validation with the corresponding external solver and model.
 
 ## 1.1 · Surrogate modeling
 
@@ -58,5 +58,7 @@ Shipped GP kernels, trend estimation, ARD, incremental updates, fold-local tunin
 | 1.4 | Distributed execution | Planned | Recover interrupted remote jobs, deduplicate results and enforce license/concurrency limits |
 | Later research | POD/ROM | Planned | Build a basis on training snapshots and validate projection and output errors on independent full-order solutions |
 | Later research | Automatic algorithm selection across study types | Planned | Compare selection with fixed methods using held-out problem families and equal budgets |
+
+For 1.9 we propose integrating POD/ROM and automatic method selection into an opt-in workflow, subject to independent validation of both capabilities above. For 2.0 we propose validating the complete local and distributed workflow on reference engineering problems, with a documented upgrade path for saved 1.x studies and SDK clients. These are planning targets. No release date has been set.
 
 Each shipped method needs a normal CLI/GUI/SDK entry point, a portable example, regression coverage and an independent numerical check. [1.2 acceptance](ENGINEERING_1.2.md)
