@@ -44,7 +44,7 @@ try {
     foreach ($Dir in @('include','python','examples','schema','lib')) {
         [IO.Directory]::CreateDirectory((Join-Path $Package "sdk/$Dir")) | Out-Null
     }
-    foreach ($File in @('include/ntk.h','python/ntk.py','examples/study.c','examples/root.py','schema/request-v1.json','schema/response-v1.json')) {
+    foreach ($File in @('include/ntk.h','python/ntk.py','python/curve.py','examples/study.c','examples/root.py','schema/request-v1.json','schema/response-v1.json')) {
         Copy-Item -LiteralPath (Join-Path $RepoDir "sdk/$File") -Destination (Join-Path $Package "sdk/$File")
     }
     if (Test-Path -LiteralPath (Join-Path $Binaries 'ntk_sdk.dll.lib')) {
@@ -57,9 +57,9 @@ try {
     Copy-Item -LiteralPath (Join-Path $RepoDir 'examples/solver-request.json') -Destination (Join-Path $Package 'examples')
     Copy-Item -Recurse -LiteralPath (Join-Path $RepoDir 'examples/studies') -Destination (Join-Path $Package 'examples')
     Get-ChildItem -LiteralPath (Join-Path $RepoDir 'adapters') | Copy-Item -Recurse -Destination (Join-Path $Package 'adapters')
-    foreach ($Doc in @('ENGINEERING_1.2.md','USER_GUIDE.md','ROADMAP.md','ARCHITECTURE.md','SDK.md','SURROGATES_1.1.md','ADVANCED_TOOLKIT.md','NUMERICAL_DEPENDENCIES.txt','NUMERICAL_ACCELERATION.md','USER_GUIDE_RU.md','NUMERICAL_METHODS.md','PORTABLE_BUILD.md','SOLVER_CONNECT.md','COMSOL_INTEGRATION.md','ANSYS_INTEGRATION.md')) {
-        Copy-Item -LiteralPath (Join-Path $RepoDir "docs/$Doc") -Destination (Join-Path $Package 'docs')
-    }
+    Get-ChildItem -LiteralPath (Join-Path $RepoDir 'docs') -File | Where-Object { $_.Extension -in @('.md','.txt') } | Copy-Item -Destination (Join-Path $Package 'docs')
+    Copy-Item -Recurse -LiteralPath (Join-Path $RepoDir 'examples/approx') -Destination (Join-Path $Package 'examples')
+    Copy-Item -Recurse -LiteralPath (Join-Path $RepoDir 'benchmarks/adaptive-1.3') -Destination (Join-Path $Package 'benchmarks')
     foreach ($Report in @('reference-scipy.md', 'reference-scipy.json')) {
         Copy-Item -LiteralPath (Join-Path $RepoDir "benchmarks/$Report") -Destination (Join-Path $Package 'benchmarks')
     }

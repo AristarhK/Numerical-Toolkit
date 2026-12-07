@@ -29,7 +29,8 @@ esac
 version=$(awk '/^\[workspace.package\]/{found=1; next} found && /^version = /{gsub(/"/, "", $3); print $3; exit}' "$repo_dir/Cargo.toml")
 [[ -n $version ]] || { echo 'Missing workspace version' >&2; exit 1; }
 folder="NTK-Portable-$version-$platform"
-archive="ntk-$version-$platform.$extension"
+archive_platform=${platform/linux-x86_64/linux-x64}
+archive="ntk-$version-$archive_platform.$extension"
 mkdir -p -- "$output_dir"
 output_dir=$(cd -- "$output_dir" && pwd)
 for name in "$folder" "$archive" "$archive.sha256"; do
@@ -74,7 +75,7 @@ for dir in include python examples schema; do
   mkdir -p -- "$package/sdk/$dir"
 done
 install -m 644 -- "$repo_dir/sdk/include/ntk.h" "$package/sdk/include/"
-install -m 644 -- "$repo_dir/sdk/python/ntk.py" "$package/sdk/python/"
+install -m 644 -- "$repo_dir/sdk/python/"{ntk,curve}.py "$package/sdk/python/"
 install -m 644 -- "$repo_dir/sdk/examples/"{study.c,root.py} "$package/sdk/examples/"
 install -m 644 -- "$repo_dir/sdk/schema/"*.json "$package/sdk/schema/"
 if [[ $platform == windows-x64 ]]; then
@@ -88,11 +89,10 @@ fi
 install -m 644 -- "$repo_dir/portable/README.md" "$package/README.txt"
 install -m 644 -- "$repo_dir/LICENSE" "$package/LICENSE-existing.txt"
 install -m 644 -- "$repo_dir/examples/solver-request.json" "$package/examples/"
-cp -R -- "$repo_dir/examples/studies" "$package/examples/"
+cp -R -- "$repo_dir/examples/approx" "$repo_dir/examples/studies" "$package/examples/"
 cp -R -- "$repo_dir/adapters/." "$package/adapters/"
-for doc in ENGINEERING_1.2.md USER_GUIDE.md ROADMAP.md ARCHITECTURE.md SDK.md SURROGATES_1.1.md ADVANCED_TOOLKIT.md NUMERICAL_DEPENDENCIES.txt NUMERICAL_ACCELERATION.md USER_GUIDE_RU.md NUMERICAL_METHODS.md PORTABLE_BUILD.md SOLVER_CONNECT.md COMSOL_INTEGRATION.md ANSYS_INTEGRATION.md; do
-  install -m 644 -- "$repo_dir/docs/$doc" "$package/docs/"
-done
+install -m 644 -- "$repo_dir/docs/"*.md "$repo_dir/docs/"*.txt "$package/docs/"
+cp -R -- "$repo_dir/benchmarks/adaptive-1.3" "$package/benchmarks/"
 install -m 644 -- "$repo_dir/benchmarks/reference-scipy.md" "$repo_dir/benchmarks/reference-scipy.json" "$package/benchmarks/"
 cp -R -- "$repo_dir/benchmarks/engineering-1.2" "$package/benchmarks/"
 cp -R -- "$repo_dir/benchmarks/surrogate-1.1" "$package/benchmarks/"
