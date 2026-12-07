@@ -1,6 +1,7 @@
 [package]
 name = "ntk-roots"
 version.workspace = true
+license.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 description = "Bracketed root methods with resumable ask/tell state"
