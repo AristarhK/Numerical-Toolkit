@@ -87,7 +87,7 @@ The Schaffer example minimizes x² and (x−2)² subject to 0.25 ≤ x ≤ 1.75.
 
 ```bat
 set "KIT=D:\NTK 1.2 (portable)"
-set "WORK=D:\Расчёты (вольфрам)"
+set "WORK=D:\Studies (tungsten)"
 set "PROFILE=%WORK%\induction-highpower-profile.json"
 "%KIT%\ntk-cli.exe" solver inspect --profile "%PROFILE%" --workspace "%WORK%"
 "%KIT%\ntk-cli.exe" study --job "%KIT%\examples\studies\tungsten-1000.json" --workspace "%WORK%"
@@ -99,7 +99,7 @@ set "PROFILE=%WORK%\induction-highpower-profile.json"
 
 ```powershell
 $kit = 'D:\NTK 1.2 (portable)'
-$work = 'D:\Расчёты (вольфрам)'
+$work = 'D:\Studies (tungsten)'
 $profilePath = Join-Path $work 'induction-highpower-profile.json'
 $cli = Join-Path $kit 'ntk-cli.exe'
 & $cli solver inspect --profile $profilePath --workspace $work

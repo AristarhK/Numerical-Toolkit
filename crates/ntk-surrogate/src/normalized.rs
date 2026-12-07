@@ -1,9 +1,9 @@
 //! Coordinate and response scaling fitted on the current training fold only.
 use crate::{Covariance, GaussianProcess, Kernel, Prediction, Sample, Trend};
 use anyhow::{ensure, Result};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Scale {
     pub origin: Vec<f64>,
     pub width: Vec<f64>,
@@ -32,15 +32,42 @@ impl Scale {
         }
         let n = rows.len() as f64;
         let mean = rows.iter().map(|s| s.value / n).sum::<f64>();
-        let sd = (rows
+        // Preserve the usual calculation for compatibility, rescaling if its squares
+        // overflow or underflow. The response scale has the original physical units.
+        let mut sd = (rows
             .iter()
             .map(|s| (s.value - mean).powi(2) / n)
             .sum::<f64>())
         .sqrt();
+        let constant = rows.iter().all(|s| s.value == rows[0].value);
+        let mut mean = if constant { rows[0].value } else { mean };
+        if !constant && (!sd.is_finite() || sd <= f64::MIN_POSITIVE.sqrt()) {
+            let magnitude = rows.iter().map(|s| s.value.abs()).fold(0., f64::max);
+            let scaled_mean = rows.iter().map(|s| (s.value / magnitude) / n).sum::<f64>();
+            mean = scaled_mean * magnitude;
+            sd = rows
+                .iter()
+                .map(|s| (s.value / magnitude - scaled_mean).powi(2) / n)
+                .sum::<f64>()
+                .sqrt()
+                * magnitude;
+        }
         let width: Vec<_> = hi
             .iter()
-            .zip(&lo)
-            .map(|(h, l)| if h == l { 1.0 } else { h - l })
+            .zip(&mut lo)
+            .map(|(&h, l)| {
+                if h == *l {
+                    return 1.0;
+                }
+                let span = h - *l;
+                if span.is_finite() {
+                    span
+                } else {
+                    let scale = h.abs().max(l.abs());
+                    *l = 0.0;
+                    scale
+                }
+            })
             .collect();
         ensure!(
             sd.is_finite() && width.iter().all(|w| w.is_finite()),
@@ -50,12 +77,23 @@ impl Scale {
             origin: lo,
             width,
             response_mean: mean,
-            response_scale: if sd == 0.0 { 1.0 } else { sd },
+            response_scale: if constant || sd == 0.0 { 1.0 } else { sd },
         })
+    }
+    pub fn response(&self, y: f64) -> f64 {
+        let delta = y - self.response_mean;
+        if delta.is_finite() {
+            delta / self.response_scale
+        } else {
+            y / self.response_scale - self.response_mean / self.response_scale
+        }
     }
     pub fn point(&self, x: &[f64]) -> Result<Vec<f64>> {
         ensure!(
-            x.len() == self.width.len() && x.iter().all(|v| v.is_finite()),
+            x.len() == self.width.len()
+                && x.len() == self.origin.len()
+                && self.width.iter().all(|w| w.is_finite() && *w > 0.0)
+                && x.iter().all(|v| v.is_finite()),
             "invalid query"
         );
         Ok(x.iter()
@@ -84,7 +122,7 @@ impl Fitted {
             .map(|s| {
                 Ok(Sample {
                     point: scale.point(&s.point)?,
-                    value: (s.value - scale.response_mean) / scale.response_scale,
+                    value: scale.response(s.value),
                 })
             })
             .collect::<Result<Vec<_>>>()?;
@@ -142,11 +180,29 @@ impl Fitted {
             parameters,
         })
     }
+    pub fn expression(&self) -> crate::expression::Expression {
+        self.gp.expression(self.scale.clone())
+    }
+    pub fn observation_noise(&self) -> f64 {
+        self.parameters.noise_variance.sqrt() * self.scale.response_scale
+    }
+    pub fn diagnostics(&self) -> (f64, f64) {
+        (self.gp.jitter, self.gp.pivot_ratio)
+    }
+    pub fn likelihood(&self) -> f64 {
+        self.gp.negative_log_likelihood()
+    }
     pub fn predict(&self, x: &[f64]) -> Result<Prediction> {
         let p = self.gp.predict(&self.scale.point(x)?)?;
-        Ok(Prediction {
-            mean: self.scale.response_mean + self.scale.response_scale * p.mean,
-            std_dev: self.scale.response_scale * p.std_dev,
-        })
+        let mean = self
+            .scale
+            .response_scale
+            .mul_add(p.mean, self.scale.response_mean);
+        let std_dev = self.scale.response_scale * p.std_dev;
+        ensure!(
+            mean.is_finite() && std_dev.is_finite(),
+            "prediction exceeds physical units"
+        );
+        Ok(Prediction { mean, std_dev })
     }
 }

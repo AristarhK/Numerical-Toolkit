@@ -51,6 +51,10 @@ class Toolkit:
             request["profile"] = os.fspath(profile)
         return self.execute(request)
 
+    def approx(self, x, functions, **options):
+        """Fit one or more named columns. Returns models, scores and sampled curves."""
+        return self.study(dict(kind="curve_fit", x=list(x), functions=functions, **options))["report"]
+
     def root_start(self, method, bounds, *, options=None):
         request = {"version": 1, "op": "root_start", "method": method, "bounds": bounds}
         if options is not None:

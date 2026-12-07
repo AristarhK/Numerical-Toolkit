@@ -17,10 +17,11 @@ members = [
     "crates/ntk-gui",
     "crates/ntk-studies",
 ]
+default-members = ["crates/ntk-cli", "crates/ntk-sdk"]
 resolver = "2"
 
 [workspace.package]
-version = "1.2.0"
+version = "1.3.0"
 edition = "2021"
 rust-version = "1.89"
 publish = false

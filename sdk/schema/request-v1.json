@@ -28,6 +28,7 @@
                 "ahgp",
                 "operating_point",
                 "compare1d",
+                "curve_fit",
                 "nsga2",
                 "optimize",
                 "uniform",

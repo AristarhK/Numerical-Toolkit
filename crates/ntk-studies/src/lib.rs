@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 mod advanced;
 mod comparison;
+pub mod curve;
 mod operating;
 mod pareto;
 mod surrogate;
@@ -27,6 +28,7 @@ use std::{
 enum Study {
     OperatingPoint(Box<operating::Job>),
     Compare1d(Box<comparison::Job>),
+    CurveFit(Box<curve::Job>),
     Nsga2(Box<pareto::Job>),
     Ahgp(Box<surrogate::Job>),
     GaussianProcess {
@@ -260,6 +262,12 @@ fn run(
 ) -> Result<(Value, bool)> {
     let quantity = match &job {
         Study::OperatingPoint(spec) => return spec.run(workspace, profile, cancel, progress),
+        Study::CurveFit(spec) => {
+            return Ok((
+                json!({"kind":"curve_fit","report":spec.run(&cancel)?}),
+                true,
+            ))
+        }
         Study::Compare1d(spec) => return spec.run(workspace, &cancel),
         Study::Nsga2(spec) => return spec.run(workspace, profile, cancel),
         Study::Ahgp(spec) => return spec.run(workspace, profile, cancel),

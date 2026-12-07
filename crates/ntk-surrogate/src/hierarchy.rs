@@ -18,6 +18,8 @@ pub enum Method {
     Local,
     Ensemble,
     Multifidelity,
+    Cascade,
+    SmoothLocal,
 }
 const STANDARD: [Method; 7] = [
     Method::Global,
@@ -64,6 +66,7 @@ pub struct Score {
     pub choice: Choice,
     pub rmse: f64,
     pub mae: f64,
+    pub max_error: f64,
 }
 enum Model {
     Single(Box<Fitted>),
@@ -76,6 +79,7 @@ enum Model {
         scale: Scale,
         axis: usize,
         cut: f64,
+        half_width: f64,
         left: Box<Fitted>,
         right: Box<Fitted>,
     },
@@ -86,6 +90,64 @@ enum Model {
     },
 }
 impl Model {
+    fn expression(&self) -> crate::expression::Expression {
+        use crate::expression::Expression;
+        match self {
+            Self::Single(g) => g.expression(),
+            Self::Add {
+                base,
+                correction,
+                eta,
+            } => Expression::Sum {
+                left: Box::new(base.expression()),
+                right: Box::new(correction.expression()),
+                left_weight: 1.,
+                right_weight: *eta,
+            },
+            Self::Mix { a, b, weight } => Expression::Sum {
+                left: Box::new(a.expression()),
+                right: Box::new(b.expression()),
+                left_weight: *weight,
+                right_weight: 1. - weight,
+            },
+            Self::Local {
+                left,
+                right,
+                scale,
+                axis,
+                cut,
+                half_width,
+            } => Expression::Local {
+                left: Box::new(left.expression()),
+                right: Box::new(right.expression()),
+                scale: scale.clone(),
+                axis: *axis,
+                cut: *cut,
+                half_width: *half_width,
+            },
+        }
+    }
+    fn noise_scale(&self, x: &[f64]) -> Result<f64> {
+        Ok(match self {
+            Self::Single(g) => g.observation_noise(),
+            Self::Add { base, .. } => base.noise_scale(x)?,
+            Self::Mix { a, b, weight } => {
+                (weight.sqrt() * a.noise_scale(x)?).hypot((1. - weight).sqrt() * b.noise_scale(x)?)
+            }
+            Self::Local {
+                left,
+                right,
+                scale,
+                axis,
+                cut,
+                half_width,
+            } => {
+                let w = crate::expression::right_weight(scale.point(x)?[*axis], *cut, *half_width);
+                ((1. - w).sqrt() * left.observation_noise())
+                    .hypot(w.sqrt() * right.observation_noise())
+            }
+        })
+    }
     fn predict(&self, x: &[f64]) -> Result<Prediction> {
         match self {
             Self::Single(g) => g.predict(x),
@@ -106,14 +168,23 @@ impl Model {
                 scale,
                 axis,
                 cut,
+                half_width,
                 left,
                 right,
             } => {
-                if scale.point(x)?[*axis] <= *cut {
-                    left.predict(x)
-                } else {
-                    right.predict(x)
+                let w = crate::expression::right_weight(scale.point(x)?[*axis], *cut, *half_width);
+                if w == 0.0 {
+                    return left.predict(x);
                 }
+                if w == 1.0 {
+                    return right.predict(x);
+                }
+                let a = left.predict(x)?;
+                let b = right.predict(x)?;
+                Ok(Prediction {
+                    mean: (1.0 - w) * a.mean + w * b.mean,
+                    std_dev: (1.0 - w) * a.std_dev + w * b.std_dev,
+                })
             }
             Self::Mix { a, b, weight } => {
                 let a = a.predict(x)?;
@@ -176,9 +247,13 @@ fn fit(rows: &[Sample], low: &[Sample], c: Choice, o: &Options) -> Result<Model>
             0.4,
             false,
         ),
-        Method::Residual | Method::Multiscale => {
+        Method::Residual | Method::Multiscale | Method::Cascade => {
             if c.corrections == 0 {
-                return basic(rows);
+                return if matches!(c.method, Method::Cascade) {
+                    Ok(Model::Single(Box::new(select_kernel(rows, 0.5, o)?)))
+                } else {
+                    basic(rows)
+                };
             }
             let prev = Choice {
                 corrections: c.corrections - 1,
@@ -193,11 +268,15 @@ fn fit(rows: &[Sample], low: &[Sample], c: Choice, o: &Options) -> Result<Model>
             };
             Ok(Model::Add {
                 base: Box::new(fit(rows, low, prev, o)?),
-                correction: Box::new(Fitted::fit(&residuals, &o.shape, o.trend, false, length)?),
+                correction: Box::new(if matches!(c.method, Method::Cascade) {
+                    select_kernel(&residuals, length, o)?
+                } else {
+                    Fitted::fit(&residuals, &o.shape, o.trend, false, length)?
+                }),
                 eta: o.eta,
             })
         }
-        Method::Local => {
+        Method::Local | Method::SmoothLocal => {
             ensure!(
                 rows.len() >= 4,
                 "local experts require at least four training points"
@@ -229,7 +308,14 @@ fn fit(rows: &[Sample], low: &[Sample], c: Choice, o: &Options) -> Result<Model>
                 left.len() >= 2 && right.len() >= 2,
                 "degenerate local partition"
             );
+            let half_width = if matches!(c.method, Method::SmoothLocal) {
+                // One nearest-neighbor spacing bounds the transition across the learned split.
+                (values[mid] - values[mid - 1]).max(f64::EPSILON)
+            } else {
+                0.0
+            };
             Ok(Model::Local {
+                half_width,
                 left: Box::new(Fitted::fit(&left, &o.shape, o.trend, false, 0.4)?),
                 right: Box::new(Fitted::fit(&right, &o.shape, o.trend, false, 0.4)?),
                 scale,
@@ -279,6 +365,24 @@ fn fit(rows: &[Sample], low: &[Sample], c: Choice, o: &Options) -> Result<Model>
         }
     }
 }
+// Fit a bounded set of correlation shapes and log-spaced starts inside each
+// training fold. Architecture selection still uses held-out responses.
+fn select_kernel(rows: &[Sample], length: f64, o: &Options) -> Result<Fitted> {
+    let mut best: Option<Fitted> = None;
+    for shape in [&o.shape, &Covariance::Matern32, &Covariance::Matern52] {
+        for multiplier in [0.5, 1.0, 2.0] {
+            if let Ok(model) = Fitted::fit(rows, shape, o.trend, false, length * multiplier) {
+                if best
+                    .as_ref()
+                    .is_none_or(|b| model.likelihood() < b.likelihood())
+                {
+                    best = Some(model);
+                }
+            }
+        }
+    }
+    best.context("no stable covariance candidate")
+}
 fn residuals(rows: &[Sample], means: &[f64], factor: f64) -> Vec<Sample> {
     rows.iter()
         .zip(means)
@@ -302,6 +406,22 @@ pub struct Hierarchy {
     pub cv_rmse: f64,
 }
 impl Hierarchy {
+    /// Prespecified architecture for controlled comparisons, with no CV score.
+    pub fn fixed(rows: &[Sample], choice: Choice, options: &Options) -> Result<Self> {
+        ensure!(
+            choice.corrections <= 3 && options.folds >= 2 && options.eta > 0. && options.eta <= 1.,
+            "invalid fixed hierarchy"
+        );
+        let model = fit(rows, &[], choice, options)?;
+        Ok(Self {
+            model,
+            selected: choice,
+            scores: Vec::new(),
+            skipped: Vec::new(),
+            cv_rmse: f64::NAN,
+        })
+    }
+
     pub fn fit(
         rows: &[Sample],
         low: &[Sample],
@@ -329,7 +449,10 @@ impl Hierarchy {
         let mut chosen = None;
         let mut skipped = vec![];
         for &method in &o.methods {
-            let layered = matches!(method, Method::Residual | Method::Multiscale);
+            let layered = matches!(
+                method,
+                Method::Residual | Method::Multiscale | Method::Cascade
+            );
             let mut prev = f64::INFINITY;
             for depth in 0..=if layered { o.max_depth } else { 0 } {
                 check()?;
@@ -353,12 +476,21 @@ impl Hierarchy {
                     .zip(preds)
                     .map(|(s, p)| (s.value - p).abs())
                     .collect::<Vec<_>>();
-                let rmse = (errors.iter().map(|e| e * e).sum::<f64>() / errors.len() as f64).sqrt();
+                let magnitude = errors.iter().copied().fold(0., f64::max);
+                let rmse = if magnitude == 0.0 {
+                    0.0
+                } else {
+                    magnitude
+                        * (errors.iter().map(|e| (e / magnitude).powi(2)).sum::<f64>()
+                            / errors.len() as f64)
+                            .sqrt()
+                };
                 ensure!(rmse.is_finite(), "nonfinite validation error");
                 scores.push(Score {
                     choice,
                     rmse,
-                    mae: errors.iter().sum::<f64>() / errors.len() as f64,
+                    mae: errors.iter().map(|e| e / errors.len() as f64).sum(),
+                    max_error: errors.iter().copied().fold(0., f64::max),
                 });
                 if rmse >= prev * (1.0 - o.min_improvement) {
                     break;
@@ -390,6 +522,14 @@ impl Hierarchy {
             fit(fold, low, self.selected, options)
         })
     }
+    pub fn expression(&self) -> crate::expression::Expression {
+        self.model.expression()
+    }
+
+    pub fn noise_scale(&self, x: &[f64]) -> Result<f64> {
+        self.model.noise_scale(x)
+    }
+
     pub fn predict(&self, x: &[f64]) -> Result<Prediction> {
         self.model.predict(x)
     }

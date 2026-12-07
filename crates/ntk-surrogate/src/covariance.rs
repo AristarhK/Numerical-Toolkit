@@ -7,6 +7,9 @@ use serde::{Deserialize, Serialize};
 pub enum Covariance {
     #[default]
     Rbf,
+    Matern12,
+    Linear,
+    WhiteNoise,
     Matern32,
     Matern52,
     RationalQuadratic {
@@ -76,6 +79,9 @@ impl Covariance {
         };
         match self {
             Self::Rbf => (-0.5 * d2()).exp(),
+            Self::Matern12 => (-d2().sqrt()).exp(),
+            Self::WhiteNoise => f64::from(a == b),
+            Self::Linear => coords().map(|((x, y), l)| (x / l) * (y / l)).sum(),
             Self::Matern32 => {
                 let r = (3.0 * d2()).sqrt();
                 (1.0 + r) * (-r).exp()

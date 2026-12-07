@@ -184,11 +184,15 @@ impl Job {
             let predictions=self.queries.iter().map(|x|{
                 check()?;
                 let p=model.predict(x)?;
-                Ok(json!({"mean":p.mean,"std_dev":p.std_dev,"calibrated_95":radius.map(|r|[p.mean-r,p.mean+r])}))
+                let noise=model.noise_scale(x)?;
+                let obs_sd=p.std_dev.hypot(noise);
+                Ok(json!({"mean":p.mean,"std_dev":p.std_dev,"latent_variance":p.std_dev.powi(2),"observation_noise_std":noise,"observation_std":obs_sd,"calibrated_95":radius.map(|r|[p.mean-r,p.mean+r])}))
             }).collect::<Result<Vec<_>>>()?;
             let mut report = json!({"selected":model.selected,"scores":model.scores,"skipped":model.skipped,
                 "cv_rmse":model.cv_rmse,"calibration_count":self.calibration.len(),"calibration_radius_95":radius,
-                "predictions":predictions,"stop":reason,"new_evaluations":evaluations.len(),"evaluations":evaluations});
+                "predictions":predictions,"uncertainty":"Dependent corrections use a conservative sum of marginal standard deviations. Observation noise is the fitted base nugget in physical units. Calibrated 95% intervals cover future exchangeable observations.",
+                "warnings":if radius.is_none(){vec!["Insufficient independent calibration data for a finite 95% interval"]}else{vec![]},
+                "stop":reason,"new_evaluations":evaluations.len(),"evaluations":evaluations});
             if self.validation_details {
                 let means = model.validation_predictions(&rows, &self.low, &self.options)?;
                 report["validation"]=json!(rows.iter().zip(means).enumerate().map(|(i,(r,p))|
