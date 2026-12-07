@@ -112,6 +112,10 @@ pub struct Curve {
     pub skipped: Vec<String>,
     pub cv_residuals: Vec<[f64; 2]>,
     pub corrections: usize,
+    #[serde(skip)]
+    pub fit_time: std::time::Duration,
+    #[serde(skip)]
+    pub prediction_time: std::time::Duration,
     pub predictions: Vec<Point>,
     pub table: Vec<Point>,
 }
@@ -250,6 +254,7 @@ impl Job {
                     "observations are not monotone"
                 );
             }
+            let fit_start = std::time::Instant::now();
             let candidates = if self.method == Algorithm::Auto {
                 METHODS.to_vec()
             } else {
@@ -301,6 +306,8 @@ impl Job {
                     "{name}: insufficient independent validation data; inspect the measurements."
                 ));
             }
+            let fit_time = fit_start.elapsed();
+            let prediction_start = std::time::Instant::now();
             let point = |x: f64| -> Result<Point> {
                 let (mu, sd) = model.predict(x)?;
                 let c = &self.constraints;
@@ -330,6 +337,7 @@ impl Job {
                     })
                 })
                 .collect::<Result<_>>()?;
+            let prediction_time = prediction_start.elapsed();
             let corrections = model.corrections();
             let model = Function {
                 version: 1,
@@ -348,6 +356,8 @@ impl Job {
                     skipped,
                     cv_residuals: residuals,
                     corrections,
+                    fit_time,
+                    prediction_time,
                     predictions,
                     table,
                 },

@@ -118,6 +118,10 @@ impl GaussianProcess {
             }
         }
         let n = samples.len();
+        ensure!(
+            n.saturating_mul(n).saturating_mul(16) <= 512 * 1024 * 1024,
+            "dense GP covariance and its factor exceed the 512 MiB workspace limit"
+        );
         let k = DMatrix::from_fn(n, n, |i, j| {
             kernel.signal_variance
                 * shape.eval(&samples[i].point, &samples[j].point, &kernel.length_scales)

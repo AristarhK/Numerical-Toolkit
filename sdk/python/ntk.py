@@ -53,7 +53,11 @@ class Toolkit:
 
     def approx(self, x, functions, **options):
         """Fit one or more named columns. Returns models, scores and sampled curves."""
-        return self.study(dict(kind="curve_fit", x=list(x), functions=functions, **options))["report"]
+        columns = {name: list(values) for name, values in functions.items()}
+        if "units" not in options:
+            options["units"] = {name: name[:-1].rsplit("[", 1)[1].strip()
+                                for name in columns if name.endswith("]") and "[" in name}
+        return self.study(dict(kind="curve_fit", x=list(x), functions=columns, **options))["report"]["report"]
 
     def root_start(self, method, bounds, *, options=None):
         request = {"version": 1, "op": "root_start", "method": method, "bounds": bounds}

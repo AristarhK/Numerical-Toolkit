@@ -403,7 +403,7 @@ pub struct Hierarchy {
     pub selected: Choice,
     pub scores: Vec<Score>,
     pub skipped: Vec<String>,
-    pub cv_rmse: f64,
+    pub cv_rmse: Option<f64>,
 }
 impl Hierarchy {
     /// Prespecified architecture for controlled comparisons, with no CV score.
@@ -418,7 +418,7 @@ impl Hierarchy {
             selected: choice,
             scores: Vec::new(),
             skipped: Vec::new(),
-            cv_rmse: f64::NAN,
+            cv_rmse: None,
         })
     }
 
@@ -454,6 +454,8 @@ impl Hierarchy {
                 Method::Residual | Method::Multiscale | Method::Cascade
             );
             let mut prev = f64::INFINITY;
+            let mut previous_mae = f64::INFINITY;
+            let mut previous_max = f64::INFINITY;
             for depth in 0..=if layered { o.max_depth } else { 0 } {
                 check()?;
                 let choice = Choice {
@@ -486,16 +488,23 @@ impl Hierarchy {
                             .sqrt()
                 };
                 ensure!(rmse.is_finite(), "nonfinite validation error");
+                let mae: f64 = errors.iter().map(|e| e / errors.len() as f64).sum();
                 scores.push(Score {
                     choice,
                     rmse,
-                    mae: errors.iter().map(|e| e / errors.len() as f64).sum(),
+                    mae,
                     max_error: errors.iter().copied().fold(0., f64::max),
                 });
-                if rmse >= prev * (1.0 - o.min_improvement) {
+                if rmse >= prev * (1.0 - o.min_improvement)
+                    || (method == Method::Cascade
+                        && (mae > previous_mae * (1. + o.min_improvement)
+                            || magnitude > previous_max * (1. + o.min_improvement)))
+                {
                     break;
                 }
                 prev = rmse;
+                previous_mae = mae;
+                previous_max = magnitude;
                 if rmse < best * (1.0 - o.min_improvement) {
                     best = rmse;
                     chosen = Some(choice);
@@ -508,7 +517,7 @@ impl Hierarchy {
             selected,
             scores,
             skipped,
-            cv_rmse: best,
+            cv_rmse: Some(best),
         })
     }
     /// Recompute the selected architecture's out-of-fold predictions without using holdout labels.
