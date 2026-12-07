@@ -62,6 +62,8 @@ struct Attempt {
     launched: bool,
     cache_hit: bool,
     elapsed_seconds: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    failure_code: Option<ntk_adapters::batch::FailureCode>,
     diagnostic: Option<String>,
 }
 #[derive(Deserialize, Serialize)]
@@ -455,6 +457,7 @@ impl Job {
                     cache_hit: false,
                     elapsed_seconds: 0.,
                     diagnostic: None,
+                    failure_code: None,
                 });
                 j.save(&state)?;
             }
@@ -504,6 +507,7 @@ impl Job {
                         "solver_error"
                     }
                     .into();
+                    a.failure_code = Some(ntk_adapters::batch::ExecutionFailure::code(&e));
                     a.diagnostic = Some(format!("{e:#}"));
                     break if cancel.load(Ordering::Relaxed) {
                         "cancelled"

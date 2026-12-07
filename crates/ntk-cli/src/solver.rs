@@ -38,6 +38,9 @@ pub enum SolverCommand {
         parameters: String,
         #[arg(long)]
         accuracy: Option<f64>,
+        /// JSON fidelity level with named settings and explicit units.
+        #[arg(long)]
+        fidelity: Option<String>,
         #[arg(long)]
         time_limit_ms: Option<u64>,
     },
@@ -135,7 +138,8 @@ struct QueueState {
     requests: Vec<EvaluationRequest>,
     completed: Vec<EvaluationResult>,
 }
-fn queue(mut solver: BatchSolver, jobs: &Path, path: &Path, cancel: &AtomicBool) -> Result<()> {
+fn queue(solver: BatchSolver, jobs: &Path, path: &Path, cancel: &AtomicBool) -> Result<()> {
+    let _lock = ntk_runtime::lock_state(path)?;
     let cases: Vec<BTreeMap<String, f64>> = serde_json::from_slice(&fs::read(jobs)?)?;
     ensure!(!cases.is_empty(), "empty queue");
     let requests = cases
@@ -176,7 +180,10 @@ fn queue(mut solver: BatchSolver, jobs: &Path, path: &Path, cancel: &AtomicBool)
     atomic_write(path, &serde_json::to_vec_pretty(&state)?)?;
     while state.completed.len() < state.requests.len() {
         ensure!(!cancel.load(Ordering::Relaxed), "queue interrupted");
-        let value = solver.evaluate(&state.requests[state.completed.len()])?;
+        let mut receipt = path.as_os_str().to_os_string();
+        receipt.push(format!(".{}.receipt", state.completed.len()));
+        let value = solver
+            .evaluate_recorded(&state.requests[state.completed.len()], Path::new(&receipt))?;
         state.completed.push(value);
         atomic_write(path, &serde_json::to_vec_pretty(&state)?)?;
     }
@@ -280,17 +287,22 @@ pub fn dispatch(command: SolverCommand) -> Result<()> {
         SolverCommand::Inspect(args) => {
             let s = open(args, &cancel)?;
             print_json(
-                &serde_json::json!({"profile":s.profile(),"identity":s.identity(),"capabilities":s.capabilities()}),
+                &serde_json::json!({"profile":s.profile(),"identity":s.identity(),"capabilities":s.capabilities(),"resources":ntk_adapters::batch::resource::host_resources()}),
             )
         }
         SolverCommand::Evaluate {
             connection,
             parameters,
             accuracy,
+            fidelity,
             time_limit_ms,
         } => {
             let mut s = open(connection, &cancel)?;
             let mut r = s.request(serde_json::from_str(&parameters)?)?;
+            if let Some(level) = fidelity {
+                let level: ntk_core::fidelity::FidelityLevel = serde_json::from_str(&level)?;
+                r.study = serde_json::json!({"fidelity":level});
+            }
             r.requested_accuracy = accuracy;
             r.time_limit_ms = time_limit_ms;
             print_json(&s.evaluate(&r)?)

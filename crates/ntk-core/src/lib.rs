@@ -1,5 +1,6 @@
 //! Solver-independent, serializable contracts. No process, GUI or storage dependencies.
 #![forbid(unsafe_code)]
+pub mod fidelity;
 pub mod mesh;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -107,7 +108,16 @@ pub enum EvaluationStatus {
     Succeeded,
     Failed,
     Cancelled,
+    #[serde(alias = "timeout")]
     TimedOut,
+    NonConverged,
+    OutOfMemory,
+    InvalidGeometry,
+    InvalidInput,
+    ExportFailed,
+    LicenseError,
+    LaunchFailed,
+    UnknownError,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
