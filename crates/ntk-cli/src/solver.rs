@@ -139,7 +139,6 @@ struct QueueState {
     completed: Vec<EvaluationResult>,
 }
 fn queue(solver: BatchSolver, jobs: &Path, path: &Path, cancel: &AtomicBool) -> Result<()> {
-    let _lock = ntk_runtime::lock_state(path)?;
     let cases: Vec<BTreeMap<String, f64>> = serde_json::from_slice(&fs::read(jobs)?)?;
     ensure!(!cases.is_empty(), "empty queue");
     let requests = cases
