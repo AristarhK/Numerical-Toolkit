@@ -19,7 +19,7 @@ COPY --from=builder /src/target/release/libntk_sdk.so /usr/local/lib/libntk_sdk.
 COPY LICENSE docs/THIRD_PARTY.txt /usr/share/doc/ntk/
 COPY sdk /usr/share/ntk/sdk
 COPY examples /usr/share/ntk/examples
-RUN mkdir /work && chown 65532:65532 /work
+RUN chmod -R a+rX /usr/share/ntk /usr/share/doc/ntk && mkdir /work && chown 65532:65532 /work
 WORKDIR /work
 USER 65532:65532
 ENTRYPOINT ["/usr/local/bin/ntk-cli"]

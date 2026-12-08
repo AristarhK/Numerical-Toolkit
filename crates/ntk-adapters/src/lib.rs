@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 pub mod batch;
+pub mod mesh;
 
 use std::{collections::BTreeMap, time::Instant};
 

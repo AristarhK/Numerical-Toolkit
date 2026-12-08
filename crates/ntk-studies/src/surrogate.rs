@@ -15,6 +15,9 @@ pub(super) struct Job {
     validation_details: bool,
     #[serde(default)]
     calibration: Vec<Sample>,
+    /// Independent observations used only to score interval coverage after fitting.
+    #[serde(default)]
+    verification: Vec<Sample>,
     #[serde(default)]
     options: Options,
     #[serde(default)]
@@ -61,8 +64,23 @@ impl Job {
             self.low
                 .iter()
                 .chain(&self.calibration)
+                .chain(&self.verification)
                 .all(|s| valid(&s.point) && s.value.is_finite()),
             "invalid low or calibration observations"
+        );
+        let key = |p: &[f64]| {
+            p.iter()
+                .map(|x| if *x == 0. { 0 } else { x.to_bits() })
+                .collect::<Vec<_>>()
+        };
+        let mut used: std::collections::BTreeSet<_> = rows
+            .iter()
+            .chain(&self.calibration)
+            .map(|s| key(&s.point))
+            .collect();
+        ensure!(
+            self.verification.iter().all(|s| used.insert(key(&s.point))),
+            "verification coordinates must be unique and separate from fit and calibration"
         );
         let mut solver = None;
         if let Some(a) = &self.active {
@@ -76,6 +94,7 @@ impl Job {
             ensure!(
                 self.calibration
                     .iter()
+                    .chain(&self.verification)
                     .all(|s| !a.candidates.contains(&s.point)),
                 "calibration overlaps active candidate pool"
             );
@@ -186,6 +205,7 @@ impl Job {
                 let p=model.predict(x)?;
                 let noise=model.noise_scale(x)?;
                 let obs_sd=p.std_dev.hypot(noise);
+                ensure!(p.std_dev.powi(2).is_finite() && obs_sd.is_finite() && radius.is_none_or(|r|(p.mean-r).is_finite() && (p.mean+r).is_finite()),"predictive variance or interval exceeds physical numeric range");
                 Ok(json!({"mean":p.mean,"std_dev":p.std_dev,"latent_variance":p.std_dev.powi(2),"observation_noise_std":noise,"observation_std":obs_sd,"calibrated_95":radius.map(|r|[p.mean-r,p.mean+r])}))
             }).collect::<Result<Vec<_>>>()?;
             let mut report = json!({"selected":model.selected,"scores":model.scores,"skipped":model.skipped,
@@ -193,6 +213,37 @@ impl Job {
                 "predictions":predictions,"uncertainty":"Dependent corrections use a conservative sum of marginal standard deviations. Observation noise is the fitted base nugget in physical units. Calibrated 95% intervals cover future exchangeable observations.",
                 "warnings":if radius.is_none(){vec!["Insufficient independent calibration data for a finite 95% interval"]}else{vec![]},
                 "stop":reason,"new_evaluations":evaluations.len(),"evaluations":evaluations});
+            if !self.verification.is_empty() {
+                let mut nominal = 0;
+                let mut calibrated = 0;
+                let mut width = 0.;
+                let n = self.verification.len() as f64;
+                for obs in &self.verification {
+                    check()?;
+                    let p = model.predict(&obs.point)?;
+                    let half = 1.95996398454 * p.std_dev.hypot(model.noise_scale(&obs.point)?);
+                    let err = (obs.value - p.mean).abs();
+                    ensure!(
+                        err.is_finite() && half.is_finite(),
+                        "verification value exceeds range"
+                    );
+                    nominal += usize::from(err <= half);
+                    calibrated += usize::from(radius.is_some_and(|r| err <= r));
+                    width += 2. * (half / n);
+                }
+                let frequency = nominal as f64 / n;
+                // Upper Wilson score limit for a Bernoulli coverage fraction.
+                let z = 1.95996398454;
+                let upper = (frequency
+                    + z * z / (2. * n)
+                    + z * (frequency * (1. - frequency) / n + z * z / (4. * n * n)).sqrt())
+                    / (1. + z * z / n);
+                report["verification"] = json!({"n":self.verification.len(),"nominal_observation_coverage":frequency,
+                    "mean_nominal_width":width,"calibrated_coverage":radius.map(|_|calibrated as f64/n),"calibrated_width":radius.map(|r|2.*r)});
+                if upper < 0.95 {
+                    report["warnings"].as_array_mut().unwrap().push(json!("Independent verification indicates undercoverage of the nominal observation interval"));
+                }
+            }
             if self.validation_details {
                 let means = model.validation_predictions(&rows, &self.low, &self.options)?;
                 report["validation"]=json!(rows.iter().zip(means).enumerate().map(|(i,(r,p))|

@@ -4,24 +4,28 @@ import math
 
 
 def _coordinate(point, scale):
-    return [(v - a) / w for v, a, w in zip(point, scale["origin"], scale["width"], strict=True)]
+    return [(v - a) / w for v, a, w in zip(point, scale["origin"], scale["width"])]
 
 
 def _kernel(shape, a, b, lengths):
     kind = shape["kind"]
+    if kind == "amplitude":
+        return shape["factor"] * _kernel(shape["inner"], a, b, lengths)
     if kind == "rescaled":
         return _kernel(shape["inner"], a, b, [v * shape["scale"] for v in lengths])
     if kind in ("sum", "product"):
         l = _kernel(shape["left"], a, b, lengths)
         r = _kernel(shape["right"], a, b, lengths)
         return l * r if kind == "product" else shape["weight"] * l + (1 - shape["weight"]) * r
-    coords = list(zip(a, b, lengths, strict=True))
+    coords = list(zip(a, b, lengths))
     d2 = sum(((x - y) / l) ** 2 for x, y, l in coords)
     if kind == "rbf":
         return math.exp(-0.5 * d2)
     if kind in ("matern12", "matern32", "matern52"):
         nu = {"matern12": 1, "matern32": 3, "matern52": 5}[kind]
         r = math.sqrt(nu * d2)
+        if r > 750:
+            return 0.0
         return math.exp(-r) * (1 + (r if nu >= 3 else 0) + (r*r/3 if nu == 5 else 0))
     if kind == "rational_quadratic":
         alpha = shape["alpha"]

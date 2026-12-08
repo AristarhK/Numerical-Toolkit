@@ -120,6 +120,57 @@ pub enum EvaluationStatus {
     UnknownError,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum FailureCode {
+    Succeeded,
+    NonConverged,
+    Timeout,
+    OutOfMemory,
+    InvalidGeometry,
+    InvalidInput,
+    ExportFailed,
+    LicenseError,
+    LaunchFailed,
+    Cancelled,
+    UnknownError,
+}
+impl From<EvaluationStatus> for FailureCode {
+    fn from(status: EvaluationStatus) -> Self {
+        use EvaluationStatus as S;
+        match status {
+            S::Succeeded => Self::Succeeded,
+            S::Failed | S::UnknownError => Self::UnknownError,
+            S::TimedOut => Self::Timeout,
+            S::Cancelled => Self::Cancelled,
+            S::NonConverged => Self::NonConverged,
+            S::OutOfMemory => Self::OutOfMemory,
+            S::InvalidGeometry => Self::InvalidGeometry,
+            S::InvalidInput => Self::InvalidInput,
+            S::ExportFailed => Self::ExportFailed,
+            S::LicenseError => Self::LicenseError,
+            S::LaunchFailed => Self::LaunchFailed,
+        }
+    }
+}
+impl FailureCode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Succeeded => "succeeded",
+            Self::NonConverged => "non_converged",
+            Self::Timeout => "timeout",
+            Self::OutOfMemory => "out_of_memory",
+            Self::InvalidGeometry => "invalid_geometry",
+            Self::InvalidInput => "invalid_input",
+            Self::ExportFailed => "export_failed",
+            Self::LicenseError => "license_error",
+            Self::LaunchFailed => "launch_failed",
+            Self::Cancelled => "cancelled",
+            Self::UnknownError => "unknown_error",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConvergenceInfo {
@@ -199,6 +250,8 @@ pub struct SolverCapabilities {
 
 #[derive(Debug, Error)]
 pub enum SolverError {
+    #[error("{code:?}: {message}")]
+    Execution { code: FailureCode, message: String },
     #[error("invalid solver request: {0}")]
     Validation(String),
     #[error("solver failed: {0}")]

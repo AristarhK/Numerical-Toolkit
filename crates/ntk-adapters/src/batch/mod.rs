@@ -350,7 +350,7 @@ impl BatchSolver {
         let record = serde_json::json!({"status":status,"diagnostic":diagnostic,"request":r,
             "model_sha256":self.model_digest,"solver_revision":self.profile.solver_revision,
             "ntk_version":env!("CARGO_PKG_VERSION"),"elapsed_ms":lookup.elapsed().as_millis(),"run_dir":dir,
-            "stdout":"stdout.log","stderr":"stderr.log"});
+            "stdout":"stdout.log","stderr":"stderr.log","result":result.as_ref().ok(),"source":"batch_solver"});
         ntk_runtime::atomic_write(
             &dir.join("execution.json"),
             &serde_json::to_vec_pretty(&record)?,
@@ -666,6 +666,9 @@ impl Solver for BatchSolver {
     }
     fn evaluate(&mut self, r: &EvaluationRequest) -> Result<EvaluationResult, SolverError> {
         self.evaluate_inner(r, None)
-            .map_err(|e| SolverError::Failed(format!("{e:#}")))
+            .map_err(|e| SolverError::Execution {
+                code: ExecutionFailure::code(&e),
+                message: format!("{e:#}"),
+            })
     }
 }

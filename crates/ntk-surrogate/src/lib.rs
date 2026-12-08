@@ -1,5 +1,6 @@
 //! Gaussian process regression, hierarchy selection and uncertainty calibration.
 #![forbid(unsafe_code)]
+pub mod acquisition;
 pub mod bayes;
 pub mod covariance;
 use anyhow::{ensure, Context, Result};
@@ -262,6 +263,10 @@ impl GaussianProcess {
             "duplicate noiseless training points"
         );
         let n = self.samples.len();
+        ensure!(
+            (n + 1).saturating_pow(2).saturating_mul(16) <= 512 * 1024 * 1024,
+            "dense GP update exceeds workspace budget"
+        );
         let k = self.cross(&s.point)?;
         let diag = self.cov(&s.point, &s.point) + self.kernel.noise_variance + self.jitter;
         ensure!(
@@ -309,5 +314,6 @@ impl GaussianProcess {
     }
 }
 pub mod expression;
+pub mod fidelity;
 pub mod hierarchy;
 pub mod normalized;

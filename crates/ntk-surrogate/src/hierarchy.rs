@@ -56,7 +56,7 @@ impl Default for Options {
         }
     }
 }
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 pub struct Choice {
     pub method: Method,
     pub corrections: usize,
@@ -557,7 +557,12 @@ impl Hierarchy {
                 s.value.is_finite() && used.insert(location(s)),
                 "invalid or overlapping calibration location"
             );
-            errors.push((s.value - self.predict(&s.point)?.mean).abs());
+            let error = (s.value - self.predict(&s.point)?.mean).abs();
+            ensure!(
+                error.is_finite(),
+                "calibration error exceeds physical numeric range"
+            );
+            errors.push(error);
         }
         let rank = ((errors.len() + 1) as f64 * coverage).ceil() as usize;
         errors.sort_by(f64::total_cmp);
