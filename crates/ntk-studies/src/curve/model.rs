@@ -2,7 +2,7 @@ use anyhow::{ensure, Result};
 use ntk_interpolation::{Approximation, Fit, Interpolant, Method};
 use ntk_surrogate::{
     expression::Expression,
-    hierarchy::{Choice, Hierarchy, Method as HMethod, Options},
+    hierarchy::{Choice, FittedArchitecture, Hierarchy, Method as HMethod, Options},
     normalized::Fitted,
     Covariance, Sample, Trend,
 };
@@ -112,7 +112,7 @@ impl Formula {
 pub(super) enum FitResult {
     Classic(Formula),
     Gp(Box<Fitted>),
-    Hierarchy(Box<Hierarchy>),
+    Hierarchy(Box<FittedArchitecture>),
 }
 impl FitResult {
     pub(super) fn predict(&self, x: f64) -> Result<(f64, Option<f64>)> {
@@ -221,6 +221,7 @@ pub(super) fn fit(nodes: &[[f64; 2]], method: Algorithm, cancel: &AtomicBool) ->
                     ensure!(!cancel.load(Ordering::Relaxed), "fit cancelled");
                     Ok(())
                 })?
+                .into_fitted()
             };
             Ok(FitResult::Hierarchy(Box::new(model)))
         }

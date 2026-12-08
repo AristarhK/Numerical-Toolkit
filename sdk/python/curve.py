@@ -1,5 +1,4 @@
 """Evaluate the versioned Numerical Toolkit curve formula using the Python standard library."""
-import bisect
 import math
 
 
@@ -18,7 +17,8 @@ def _kernel(shape, a, b, lengths):
         r = _kernel(shape["right"], a, b, lengths)
         return l * r if kind == "product" else shape["weight"] * l + (1 - shape["weight"]) * r
     coords = list(zip(a, b, lengths))
-    d2 = sum(((x - y) / l) ** 2 for x, y, l in coords)
+    differences = [(x - y) / l for x, y, l in coords]
+    d2 = sum(v*v for v in differences)
     if kind == "rbf":
         return math.exp(-0.5 * d2)
     if kind in ("matern12", "matern32", "matern52"):
@@ -63,8 +63,8 @@ def _mean(model, point):
         basis.extend(x)
     if model["trend"] == "quadratic":
         basis.extend(v*w for i,v in enumerate(x) for w in x[i:])
-    mu = sum(b*t for b,t in zip(model["beta"],basis,strict=True))
-    mu += model["signal"] * sum(a*_kernel(model["shape"],x,c,model["lengths"]) for a,c in zip(model["alpha"],model["centers"],strict=True))
+    mu = sum(b*t for b,t in zip(model["beta"],basis))
+    mu += model["signal"] * sum(a*_kernel(model["shape"],x,c,model["lengths"]) for a,c in zip(model["alpha"],model["centers"]))
     return scale["response_mean"] + scale["response_scale"] * mu
 
 
@@ -76,7 +76,14 @@ def evaluate(model, x):
     kind = f["kind"]
     if kind == "piecewise":
         rows = f["segments"]
-        i = min(bisect.bisect_left(rows, x, key=lambda row: row[1]), len(rows)-1)
+        low, high = 0, len(rows) - 1
+        while low < high:
+            mid = (low + high) // 2
+            if rows[mid][1] < x:
+                low = mid + 1
+            else:
+                high = mid
+        i = low
         a,b,c0,c1,c2,c3 = rows[i]
         t = (x-a)/(b-a)
         if t < 0:
@@ -95,7 +102,7 @@ def evaluate(model, x):
             for c in reversed(f["coefficients"]):
                 y = y*t+c
         elif kind == "rbf":
-            y = sum(a*math.exp(-((t-c)*f["shape"])**2) for a,c in zip(f["coefficients"],f["centers"],strict=True))
+            y = sum(a*math.exp(-((t-c)*f["shape"])**2) for a,c in zip(f["coefficients"],f["centers"]))
         else:
             raise ValueError(f"Unknown curve {kind!r}")
     options = model["constraints"]

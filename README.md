@@ -1,8 +1,20 @@
-# Numerical Toolkit 1.2 · Engineering Optimization
+# Numerical Toolkit 1.3 · Adaptive Numerical Engine
 
 Numerical Toolkit (NTK) is a portable Rust application for engineering parameter studies. It searches for measured operating points, compares surrogate models and optimizes competing objectives. The desktop app, CLI and C/Python SDK share the same study engine. A solver profile connects an installed engineering program to NTK. The bundled analytical heater works offline.
 
-**Download** the complete archive for your platform and extract it into a writable directory. Launch `ntk.exe` on Windows or `./ntk` in a Linux graphical session. Both need OpenGL. Rust is needed only to build the source. [Windows x64 ZIP](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.2.0/ntk-1.2.0-windows-x64.zip) · [Linux x86_64 tar.gz](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.2.0/ntk-1.2.0-linux-x86_64.tar.gz) · [Release and SHA-256 files](https://github.com/AristarhK/Numerical-Toolkit/releases/tag/v1.2.0)
+**Download the published 1.2.0 kit.** Choose the archive for your platform and extract it into a writable directory. Launch `ntk.exe` on Windows or `./ntk` in a Linux graphical session. Both need OpenGL. Rust is needed only to build the source. [Windows x64 ZIP](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.2.0/ntk-1.2.0-windows-x64.zip) · [Linux x86_64 tar.gz](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.2.0/ntk-1.2.0-linux-x86_64.tar.gz) · [Release and SHA-256 files](https://github.com/AristarhK/Numerical-Toolkit/releases/tag/v1.2.0)
+
+The original 1.0.0 portable binaries and their SHA-256 files are also available. [Windows x64 ZIP](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-windows-x64.zip) · [Linux x86_64 TAR.GZ](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-linux-x86_64.tar.gz) · [1.0.0 checksums](https://github.com/AristarhK/Numerical-Toolkit/releases/tag/v1.0.0)
+
+## Fit a table with 1.3
+
+From a 1.3 portable kit, fit both rate columns, evaluate at 15.5 eV and open the resulting offline chart. In a source checkout use `cargo run --locked -p ntk-cli -- approx …` with the same arguments.
+
+```sh
+./ntk-cli approx examples/approx/rates.csv --all --at 15.5 --plot --plot-file rates.html --output rates.json
+```
+
+The report contains each fitted function, its domain, validation errors and predicted table. [From points to a function](docs/APPROXIMATION.md) · [AHGP mathematics](docs/AHGP.md) · [Benchmarks](docs/BENCHMARKS.md) · [1.3 build artifacts and release report](docs/RELEASE_1.3.md)
 
 ## Try a study
 

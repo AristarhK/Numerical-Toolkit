@@ -46,6 +46,11 @@ def verify(binary, library=None):
         assert len(list(csv.DictReader(io.StringIO(run("--export","csv","--samples","5")))))==5
         for bad in ["","x,y\n0,inf\n1,2","1,2\n1,3","x,Y,Y\n0,1,2","0,0\n1,x"]:
             run(source=bad,success=False)
+        formula=run("--method","pchip","--export","formula")
+        assert "t=(x-" in formula and "[0.5, 1.5]" in formula and "y=g(x)" in formula
+        run("--range","12:35","--plot","--plot-file","detail.svg")
+        detail=ET.parse(root/"detail.svg")
+        assert len([p for p in detail.findall(".//{*}circle") if p.get("fill")=="#222"])==2
         inputs=json.dumps({"x":x,"functions":columns})
         run("--all",source=inputs)
         if library:

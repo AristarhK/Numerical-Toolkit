@@ -1,3 +1,7 @@
+# NTK 1.3.0 · Adaptive Numerical Engine
+
+Portable curve fitting, adaptive Gaussian processes, fidelity studies and deterministic adapter checks are available in the 1.3 candidate. [Release report](docs/RELEASE_1.3.md) · [Matched mathematical benchmarks](docs/BENCHMARKS.md)
+
 # NTK 1.2.0 · Engineering Optimization
 
 The common CLI, GUI and SDK study engine supports measured operating points, small-sample comparisons and constrained NSGA-II. The three-fold replay matches the historical 255.284858357 °C RMSE. The tungsten archive brackets 1000 °C but contains no confirmed power within ±10 °C and no upper bracket for 1500 °C. New home evaluations use a separate deterministic test process. [Acceptance and workstation protocol](docs/ENGINEERING_1.2.md) · [Measured results](benchmarks/engineering-1.2/acceptance.json)

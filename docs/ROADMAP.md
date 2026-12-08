@@ -50,11 +50,11 @@ Shipped GP kernels, trend estimation, ARD, incremental updates, fold-local tunin
 | Follow-up to 1.2 | NSGA-III | Planned | Verify reference-direction coverage on a many-objective DTLZ problem |
 | Follow-up to 1.2 | MOEA/D | Planned | Compare a decomposition front to an independently computed reference at equal budget |
 | Follow-up to 1.2 | Multi-objective Bayesian optimization | Planned | Demonstrate feasible hypervolume improvement on held-out evaluations |
-| Follow-up to 1.2 | Constrained Bayesian optimization | Planned | Check feasibility predictions and count objective and constraint evaluations separately |
+| 1.3 | Constrained Bayesian proposals | Implemented for independent scalar constraints | Check feasibility predictions and count objective and constraint evaluations separately |
 | Follow-up to 1.2 | Robust optimization | Planned | Verify worst-case or risk-quantile performance on independent perturbations |
 | Follow-up to 1.2 | Trust-region optimization | Planned | Check radius updates, acceptance and bounded convergence against reference problems |
 | 1.2 and follow-up | Mixed and conditional variables | Continuous and integer coordinates supported in NSGA-II. Categorical and conditional variables planned | Enforce integral coordinates now. Test inactive branches and categorical choices before shipping them |
-| 1.3 | PlasmaMesh and adaptive fidelity | Interface prepared | Run a real mesh adaptation, track model/mesh identities, check discretization error and verify accuracy versus cost |
+| 1.3 and later | PlasmaMesh and adaptive fidelity | Fidelity and line mesh implemented. PlasmaMesh provider planned | Run a real mesh adaptation, track model/mesh identities, check discretization error and verify accuracy versus cost |
 | 1.4 | Distributed execution | Planned | Recover interrupted remote jobs, deduplicate results and enforce license/concurrency limits |
 | Later research | POD/ROM | Planned | Build a basis on training snapshots and validate projection and output errors on independent full-order solutions |
 | Later research | Automatic algorithm selection across study types | Planned | Compare selection with fixed methods using held-out problem families and equal budgets |
@@ -62,3 +62,15 @@ Shipped GP kernels, trend estimation, ARD, incremental updates, fold-local tunin
 For 1.9 we propose integrating POD/ROM and automatic method selection into an opt-in workflow, subject to independent validation of both capabilities above. For 2.0 we propose validating the complete local and distributed workflow on reference engineering problems, with a documented upgrade path for saved 1.x studies and SDK clients. These are planning targets. No release date has been set.
 
 Each shipped method needs a normal CLI/GUI/SDK entry point, a portable example, regression coverage and an independent numerical check. [1.2 acceptance](ENGINEERING_1.2.md)
+
+## Adaptive engine follow-up
+
+For 1.4, prioritize licensed-solver acceptance, adaptive trust-radius updates and profiling of cross-fitted depth searches under a fixed accuracy and wall-time budget. The present local expert has one split. Recursive local cascades need boundary and data-scarcity tests. Windows hard process-memory enforcement needs native job-object tests.
+
+| Experimental direction | Gate before implementation or promotion |
+|---|---|
+| Symbolic regression | Domain-safe expression search, held-out accuracy and a measured complexity budget |
+| Physics-informed AHGP | Validated differential or integral operators and independent physical reference data |
+| Sparse GP and inducing points | Bound uncertainty and error loss against exact GP at the same memory budget |
+| Recursive local cascades | Measure continuity, coverage and benefit over smooth two-expert blends |
+| Neural mesh providers | A maintained external exchange format, physical labels, quality metrics and independent three-dimensional tests |

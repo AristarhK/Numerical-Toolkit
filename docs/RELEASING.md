@@ -9,3 +9,5 @@ After both native jobs succeed, GitHub Releases receives the two archives and th
 For a rehearsal, select **Run workflow**, give an existing release tag, disable `publish` and leave `archive_ref` empty. For recovery of the original 1.0.0 assets, the source was `origin/dist/v1.0.0` and their checksums matched the historical tag. Keep binary archives outside the source tree.
 
 After publication, download both archives and their checksum files without a GitHub token. In Linux run `sha256sum -c *.sha256`. In PowerShell compare `Get-FileHash -Algorithm SHA256` with the corresponding checksum. Extract the entire archive and launch the app from a writable directory.
+
+The 1.3 workflow also verifies the Podman builder/runtime, the headless approximation workflow, the native SDK and both driver fixtures. It combines per-platform hashes into `SHA256SUMS`. For 1.3 the Linux archive uses `linux-x64` in its filename. Its extracted directory retains `linux-x86_64`. Pull requests provide candidate archives under Actions artifacts. Pushing a reviewed version tag enables publication. [Container instructions](CONTAINERS.md)

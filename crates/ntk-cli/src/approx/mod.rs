@@ -1,4 +1,5 @@
 //! One-command portable curve fitting. Files and plots belong to the CLI layer.
+mod formula;
 mod input;
 mod plot;
 use anyhow::{ensure, Context, Result};
@@ -105,7 +106,36 @@ fn csv(report: &Report) -> Result<Vec<u8>> {
     }
     Ok(w.into_inner()?)
 }
+fn destination(path: &std::path::Path) -> std::io::Result<PathBuf> {
+    let path = std::path::absolute(path)?;
+    if path.exists() {
+        return path.canonicalize();
+    }
+    if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
+        if let Ok(dir) = parent.canonicalize() {
+            return Ok(dir.join(name));
+        }
+    }
+    Ok(path)
+}
 pub fn run(args: Options) -> Result<()> {
+    let source = if args.input.as_os_str() == "-" {
+        None
+    } else {
+        Some(destination(&args.input)?)
+    };
+    let output = args.output.as_deref().map(destination).transpose()?;
+    ensure!(
+        output.is_none() || output != source,
+        "input and output files must differ"
+    );
+    if args.plot {
+        let chart = Some(destination(&args.plot_file)?);
+        ensure!(
+            chart != source && chart != output,
+            "plot, output and input files must differ"
+        );
+    }
     let mut raw = String::new();
     if args.input.as_os_str() == "-" {
         std::io::stdin().read_to_string(&mut raw)?;
@@ -164,10 +194,6 @@ pub fn run(args: Options) -> Result<()> {
         eprintln!("{warning}");
     }
     if args.plot {
-        ensure!(
-            args.output.as_ref() != Some(&args.plot_file) && args.plot_file != args.input,
-            "plot and data files must differ"
-        );
         let chart = plot::svg(&report, args.log_x_axis, args.log_y_axis)?;
         let chart=match args.plot_file.extension().and_then(|s|s.to_str()){
             Some("svg")=>chart,Some("html")=>format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>NTK approximation</title><body>{chart}</body></html>"),
@@ -178,22 +204,20 @@ pub fn run(args: Options) -> Result<()> {
     let bytes = match args.export {
         Format::Json => serde_json::to_vec_pretty(&report)?,
         Format::Csv => csv(&report)?,
-        Format::Formula | Format::Python => {
+        Format::Formula => formula::render(&report)?.into_bytes(),
+        Format::Python => {
             let models = report
                 .functions
                 .iter()
                 .map(|(n, r)| (n, &r.model))
                 .collect::<BTreeMap<_, _>>();
-            if matches!(args.export, Format::Formula) {
-                serde_json::to_vec_pretty(&models)?
-            } else {
+            {
                 let data = serde_json::to_string(&serde_json::to_string(&models)?)?;
                 format!("{}\nimport json\nMODELS = json.loads({data})\n\ndef predict(name, x):\n    return evaluate(MODELS[name], x)\n", include_str!("../../../../sdk/python/curve.py")).into_bytes()
             }
         }
     };
     if let Some(path) = args.output {
-        ensure!(path != args.input, "input and output files must differ");
         ntk_runtime::atomic_write(&path, &bytes)?;
     } else {
         let mut out = std::io::stdout().lock();

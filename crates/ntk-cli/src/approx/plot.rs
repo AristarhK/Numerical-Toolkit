@@ -38,22 +38,23 @@ pub fn svg(report: &Report, log_x: bool, log_y: bool) -> Result<String> {
         let left = 100.;
         let width = 760.;
         let top = (n * 350) as f64;
-        let xs = c
-            .training
-            .iter()
-            .map(|p| p[0])
-            .chain(c.table.iter().map(|p| p.x))
-            .map(|v| scaled(v, log_x))
-            .collect::<Result<Vec<_>>>()?;
+        let first = c
+            .table
+            .first()
+            .ok_or_else(|| anyhow::anyhow!("empty plot"))?
+            .x;
+        let last = c.table.last().unwrap().x;
+        let visible = |p: &&[f64; 2]| (first..=last).contains(&p[0]);
+        let (a, b) = (scaled(first, log_x)?, scaled(last, log_x)?);
         let ys = c
             .training
             .iter()
+            .filter(visible)
             .map(|p| p[1])
             .chain(c.table.iter().map(|p| p.value))
             .chain(c.table.iter().filter_map(|p| p.nominal_latent_95).flatten())
             .map(|v| scaled(v, log_y))
             .collect::<Result<Vec<_>>>()?;
-        let (a, b) = bounds(xs.into_iter());
         let (lo, hi) = bounds(ys.into_iter());
         let px = |x: f64| -> Result<f64> { Ok(left + width * (scaled(x, log_x)? - a) / (b - a)) };
         let py = |y: f64| -> Result<f64> {
@@ -88,7 +89,7 @@ pub fn svg(report: &Report, log_x: bool, log_y: bool) -> Result<String> {
             write!(out, "{:.2},{:.2} ", px(p.x)?, py(p.value)?)?;
         }
         out.push_str("\"/>");
-        for [x, y] in &c.training {
+        for [x, y] in c.training.iter().filter(visible) {
             write!(
                 out,
                 r##"<circle cx="{:.2}" cy="{:.2}" r="3" fill="#222"/>"##,
@@ -113,7 +114,12 @@ pub fn svg(report: &Report, log_x: bool, log_y: bool) -> Result<String> {
             if log_x { " (log)" } else { "" },
             if log_y { "log" } else { "linear" }
         )?;
-        let max = c.cv_residuals.iter().map(|r| r[1].abs()).fold(0., f64::max);
+        let max = c
+            .cv_residuals
+            .iter()
+            .filter(visible)
+            .map(|r| r[1].abs())
+            .fold(0., f64::max);
         write!(
             out,
             r##"<text x="12" y="{}">Cross-validation residual (prediction − measurement), ±{:.3e}</text><path d="M100 {}h760" stroke="#aaa"/>"##,
@@ -121,7 +127,7 @@ pub fn svg(report: &Report, log_x: bool, log_y: bool) -> Result<String> {
             max,
             top + 295.
         )?;
-        for [x, e] in &c.cv_residuals {
+        for [x, e] in c.cv_residuals.iter().filter(visible) {
             write!(
                 out,
                 r##"<circle cx="{:.2}" cy="{:.2}" r="3" fill="#ad5426"/>"##,

@@ -28,12 +28,16 @@ fn main() -> Result<()> {
         let gp = GaussianProcess::fit(&job.samples, kernel)?;
         (Box::new(move |x| gp.predict(x)), json!("legacy"), None)
     } else {
-        let gp = if let Some(choice) = job.fixed {
-            Hierarchy::fixed(&job.samples, choice, &job.options)?
+        let (gp, selection) = if let Some(choice) = job.fixed {
+            (
+                Hierarchy::fixed(&job.samples, choice, &job.options)?,
+                json!({"selected":choice,"scores":[],"skipped":[]}),
+            )
         } else {
-            Hierarchy::fit(&job.samples, &[], &job.options, || Ok(()))?
+            let validated = Hierarchy::fit(&job.samples, &[], &job.options, || Ok(()))?;
+            let selection = json!({"selected":validated.selected,"scores":validated.scores,"skipped":validated.skipped});
+            (validated.into_fitted(), selection)
         };
-        let selection = json!({"selected":gp.selected,"scores":gp.scores,"skipped":gp.skipped});
         let radius = gp.radius(&job.samples, &job.calibration, 0.95)?;
         (Box::new(move |x| gp.predict(x)), selection, radius)
     };

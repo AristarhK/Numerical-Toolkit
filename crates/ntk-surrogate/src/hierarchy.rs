@@ -67,6 +67,7 @@ pub struct Score {
     pub rmse: f64,
     pub mae: f64,
     pub max_error: f64,
+    pub nominal_interval_score: Option<f64>,
 }
 enum Model {
     Single(Box<Fitted>),
@@ -208,21 +209,37 @@ fn fold(rows: &[Sample], i: usize, k: usize) -> Vec<Sample> {
         .map(|(_, r)| r.clone())
         .collect()
 }
-fn oof(
+fn held_out(
     rows: &[Sample],
     folds: usize,
     mut fit: impl FnMut(&[Sample]) -> Result<Model>,
-) -> Result<Vec<f64>> {
+) -> Result<Vec<Prediction>> {
     let k = folds.min(rows.len());
     ensure!(k >= 2, "need independent residuals");
-    let mut out = vec![0.0; rows.len()];
+    let mut out = vec![
+        Prediction {
+            mean: 0.,
+            std_dev: 0.
+        };
+        rows.len()
+    ];
     for i in 0..k {
         let model = fit(&fold(rows, i, k))?;
         for j in (i..rows.len()).step_by(k) {
-            out[j] = model.predict(&rows[j].point)?.mean;
+            out[j] = model.predict(&rows[j].point)?;
         }
     }
     Ok(out)
+}
+fn oof(
+    rows: &[Sample],
+    folds: usize,
+    fit: impl FnMut(&[Sample]) -> Result<Model>,
+) -> Result<Vec<f64>> {
+    Ok(held_out(rows, folds, fit)?
+        .into_iter()
+        .map(|p| p.mean)
+        .collect())
 }
 fn fit(rows: &[Sample], low: &[Sample], c: Choice, o: &Options) -> Result<Model> {
     let single = |rows: &[Sample], shape: &Covariance, length, tune| {
@@ -398,27 +415,28 @@ fn location(s: &Sample) -> Vec<u64> {
         .map(|&x| if x == 0.0 { 0 } else { x.to_bits() })
         .collect()
 }
+pub struct FittedArchitecture {
+    model: Model,
+    pub selected: Choice,
+}
 pub struct Hierarchy {
     model: Model,
     pub selected: Choice,
     pub scores: Vec<Score>,
     pub skipped: Vec<String>,
-    pub cv_rmse: Option<f64>,
+    pub cv_rmse: f64,
 }
 impl Hierarchy {
     /// Prespecified architecture for controlled comparisons, with no CV score.
-    pub fn fixed(rows: &[Sample], choice: Choice, options: &Options) -> Result<Self> {
+    pub fn fixed(rows: &[Sample], choice: Choice, options: &Options) -> Result<FittedArchitecture> {
         ensure!(
             choice.corrections <= 3 && options.folds >= 2 && options.eta > 0. && options.eta <= 1.,
             "invalid fixed hierarchy"
         );
         let model = fit(rows, &[], choice, options)?;
-        Ok(Self {
+        Ok(FittedArchitecture {
             model,
             selected: choice,
-            scores: Vec::new(),
-            skipped: Vec::new(),
-            cv_rmse: None,
         })
     }
 
@@ -456,13 +474,14 @@ impl Hierarchy {
             let mut prev = f64::INFINITY;
             let mut previous_mae = f64::INFINITY;
             let mut previous_max = f64::INFINITY;
+            let mut previous_interval_score = f64::INFINITY;
             for depth in 0..=if layered { o.max_depth } else { 0 } {
                 check()?;
                 let choice = Choice {
                     method,
                     corrections: depth,
                 };
-                let preds = match oof(rows, o.folds, |r| {
+                let preds = match held_out(rows, o.folds, |r| {
                     check()?;
                     fit(r, low, choice, o)
                 }) {
@@ -475,8 +494,8 @@ impl Hierarchy {
                 };
                 let errors = rows
                     .iter()
-                    .zip(preds)
-                    .map(|(s, p)| (s.value - p).abs())
+                    .zip(&preds)
+                    .map(|(s, p)| (s.value - p.mean).abs())
                     .collect::<Vec<_>>();
                 let magnitude = errors.iter().copied().fold(0., f64::max);
                 let rmse = if magnitude == 0.0 {
@@ -489,15 +508,30 @@ impl Hierarchy {
                 };
                 ensure!(rmse.is_finite(), "nonfinite validation error");
                 let mae: f64 = errors.iter().map(|e| e / errors.len() as f64).sum();
+                // Winkler interval score on independent fold predictions. Both excessive
+                // widths and missed observations carry a penalty in response units.
+                let interval_score = errors
+                    .iter()
+                    .zip(&preds)
+                    .map(|(&error, p)| {
+                        let half = 1.95996398454 * p.std_dev;
+                        2. * (half / rows.len() as f64)
+                            + 40. * ((error - half).max(0.) / rows.len() as f64)
+                    })
+                    .sum::<f64>();
                 scores.push(Score {
                     choice,
                     rmse,
                     mae,
-                    max_error: errors.iter().copied().fold(0., f64::max),
+                    max_error: magnitude,
+                    nominal_interval_score: interval_score.is_finite().then_some(interval_score),
                 });
                 if rmse >= prev * (1.0 - o.min_improvement)
                     || (method == Method::Cascade
-                        && (mae > previous_mae * (1. + o.min_improvement)
+                        && depth > 0
+                        && (!interval_score.is_finite()
+                            || interval_score > previous_interval_score * (1. + o.min_improvement)
+                            || mae > previous_mae * (1. + o.min_improvement)
                             || magnitude > previous_max * (1. + o.min_improvement)))
                 {
                     break;
@@ -505,6 +539,7 @@ impl Hierarchy {
                 prev = rmse;
                 previous_mae = mae;
                 previous_max = magnitude;
+                previous_interval_score = interval_score;
                 if rmse < best * (1.0 - o.min_improvement) {
                     best = rmse;
                     chosen = Some(choice);
@@ -517,9 +552,16 @@ impl Hierarchy {
             selected,
             scores,
             skipped,
-            cv_rmse: Some(best),
+            cv_rmse: best,
         })
     }
+    pub fn into_fitted(self) -> FittedArchitecture {
+        FittedArchitecture {
+            model: self.model,
+            selected: self.selected,
+        }
+    }
+
     /// Recompute the selected architecture's out-of-fold predictions without using holdout labels.
     pub fn validation_predictions(
         &self,
@@ -544,6 +586,32 @@ impl Hierarchy {
     }
     /// Split-conformal absolute error radius for future observations, given exchangeability.
     pub fn radius(
+        &self,
+        training: &[Sample],
+        calibration: &[Sample],
+        coverage: f64,
+    ) -> Result<Option<f64>> {
+        self.model.radius(training, calibration, coverage)
+    }
+}
+impl FittedArchitecture {
+    pub fn predict(&self, x: &[f64]) -> Result<Prediction> {
+        self.model.predict(x)
+    }
+    pub fn expression(&self) -> crate::expression::Expression {
+        self.model.expression()
+    }
+    pub fn radius(
+        &self,
+        training: &[Sample],
+        calibration: &[Sample],
+        coverage: f64,
+    ) -> Result<Option<f64>> {
+        self.model.radius(training, calibration, coverage)
+    }
+}
+impl Model {
+    fn radius(
         &self,
         training: &[Sample],
         calibration: &[Sample],

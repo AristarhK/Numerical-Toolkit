@@ -30,3 +30,18 @@ The operating-point study queries compatible measurements from SQLite, selects o
 ## Future external workers
 
 Release 1.4 is planned to let an independent executor accept versioned evaluation requests and return verified results. This requires matching model and executable identities, tracking attempts, recovering lost workers, handling cancellation and respecting solver license limits. Today the portable application's adapter starts and supervises a local process. Persistent COMSOL server sessions and distributed work queues have separate lifecycle and verification requirements. [Roadmap](ROADMAP.md)
+
+## 1.3 product boundaries
+
+```mermaid
+flowchart LR
+    Table[CSV / TSV / JSON] --> CLI
+    CLI --> Studies[ntk-studies]
+    SDK[C / Python ABI v1] --> Studies
+    GUI[Optional desktop] --> Studies
+    Studies --> Math[Interpolation, GP, AHGP and optimization]
+    Studies --> Adapter[Batch and mesh adapters]
+    Adapter --> Storage[Receipts, SQLite and execution records]
+```
+
+The default workspace build produces the headless CLI and SDK. Build `-p ntk-gui` for the desktop, or `--workspace` for the entire kit. Core contracts have no GUI, Python or GPU dependency. Advanced studies use plain Rust library calls behind explicit job kinds. CLI file parsing and offline charts live at the edge of this architecture. [Adaptive fidelity](ADAPTIVE_FIDELITY.md) · [Containers](CONTAINERS.md)

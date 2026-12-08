@@ -138,7 +138,7 @@ impl Job {
             let mut reason = "fit_complete";
             let mut complete = true;
             if let Some(a) = &self.active {
-                if model.cv_rmse.is_some_and(|e| e <= a.target_rmse) {
+                if model.cv_rmse <= a.target_rmse {
                     reason = "cv_target";
                 } else if evaluations.len() >= a.max_new_evaluations {
                     reason = "budget";
