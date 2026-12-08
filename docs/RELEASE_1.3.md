@@ -1,6 +1,6 @@
 # Numerical Toolkit 1.3.0 · Adaptive Numerical Engine
 
-The candidate builds on `v1.2.0`. Download the Windows or Linux artifact from the successful **Portable release** check for this pull request. Each Actions artifact wraps a portable archive and its checksum. Extract the inner ZIP on Windows, then double-click `ntk.exe`. The desktop uses the host's OpenGL graphics driver. The CLI works headlessly. [Candidate and build checks](https://github.com/AristarhK/Numerical-Toolkit/pull/3) · [Published versions](https://github.com/AristarhK/Numerical-Toolkit/releases)
+Version 1.3.0 builds on `v1.2.0`. Extract the Windows ZIP and double-click `ntk.exe`, or extract the Linux TAR.GZ and run `./ntk`. The desktop uses the host's OpenGL graphics driver. The CLI works headlessly. [Windows x64 ZIP](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.3.0/ntk-1.3.0-windows-x64.zip) · [Linux x64 TAR.GZ](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.3.0/ntk-1.3.0-linux-x64.tar.gz) · [SHA-256 checksums](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.3.0/SHA256SUMS)
 
 ## Engineering report
 

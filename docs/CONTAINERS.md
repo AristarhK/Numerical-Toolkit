@@ -1,5 +1,7 @@
 # CPU-only containers
 
+To use a prebuilt image, download its compressed archive and `OCI-SHA256SUMS` from the 1.3.0 release. For the runtime image, run `podman load -i ntk-core-1.3.0.tar.gz`. For the build image, run `podman load -i ntk-builder-1.3.0.tar.gz`. [Release assets](https://github.com/AristarhK/Numerical-Toolkit/releases/tag/v1.3.0)
+
 Build from the repository root on DEV-01. The two stages use the checked-in dependency lock and digest-pinned base images. The builder contains Rust 1.94.0 and the compiled headless CLI and SDK. The Debian runtime runs as UID 65532, with the CLI as PID 1, and includes the SDK, examples and license notices.
 
 ```sh

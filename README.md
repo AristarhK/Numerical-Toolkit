@@ -2,9 +2,9 @@
 
 Numerical Toolkit (NTK) is a portable Rust application for engineering parameter studies. It searches for measured operating points, compares surrogate models and optimizes competing objectives. The desktop app, CLI and C/Python SDK share the same study engine. A solver profile connects an installed engineering program to NTK. The bundled analytical heater works offline.
 
-**Download the published 1.2.0 kit.** Choose the archive for your platform and extract it into a writable directory. Launch `ntk.exe` on Windows or `./ntk` in a Linux graphical session. Both need OpenGL. Rust is needed only to build the source. [Windows x64 ZIP](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.2.0/ntk-1.2.0-windows-x64.zip) · [Linux x86_64 tar.gz](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.2.0/ntk-1.2.0-linux-x86_64.tar.gz) · [Release and SHA-256 files](https://github.com/AristarhK/Numerical-Toolkit/releases/tag/v1.2.0)
+**Download 1.3.0.** Extract the archive into a writable directory. On Windows, double-click `ntk.exe`. On Linux, run `./ntk` in a graphical session. The desktop uses OpenGL. The portable kit includes the command-line application and runs without installing Rust or Python. [Windows x64 ZIP](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.3.0/ntk-1.3.0-windows-x64.zip) · [Linux x64 TAR.GZ](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.3.0/ntk-1.3.0-linux-x64.tar.gz) · [SHA-256 checksums](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.3.0/SHA256SUMS)
 
-The original 1.0.0 portable binaries and their SHA-256 files are also available. [Windows x64 ZIP](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-windows-x64.zip) · [Linux x86_64 TAR.GZ](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-linux-x86_64.tar.gz) · [1.0.0 checksums](https://github.com/AristarhK/Numerical-Toolkit/releases/tag/v1.0.0)
+Earlier portable kits remain available. [1.2.0 release](https://github.com/AristarhK/Numerical-Toolkit/releases/tag/v1.2.0) · [1.0.0 release](https://github.com/AristarhK/Numerical-Toolkit/releases/tag/v1.0.0)
 
 ## Fit a table with 1.3
 
