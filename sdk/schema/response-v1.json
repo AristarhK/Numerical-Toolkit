@@ -83,6 +83,16 @@
                 "invalid_request",
                 "unsupported_version",
                 "calculation_error",
+                "cancelled",
+                "non_converged",
+                "timeout",
+                "out_of_memory",
+                "invalid_geometry",
+                "invalid_input",
+                "export_failed",
+                "license_error",
+                "launch_failed",
+                "unknown_error",
                 "internal_error"
               ]
             },

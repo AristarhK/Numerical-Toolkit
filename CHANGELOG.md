@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 · Adaptive Numerical Engine
+
+- Fit multiple tabulated functions with one command, save complete formulas and standalone evaluators, and plot the full domain.
+- Validate residual depth, interval quality and smooth local models. Add cost-aware batch recommendations and cross-validated multilevel fidelity transfer.
+- Add typed execution failures, fidelity controls, resource pools, Pareto receipts, a one-dimensional mesh provider and CPU-only OCI builds. [Release report](docs/RELEASE_1.3.md)
+
 ## 1.2.0 · Engineering Optimization
 
 - Added measured operating-point searches with reusable brackets, cost-aware proposals, solver receipts and resumable checkpoints.

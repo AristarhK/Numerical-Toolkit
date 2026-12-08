@@ -38,3 +38,13 @@ A request records the full parameter map and units, requested outputs, accuracy,
 ## Engineering examples
 
 The portable Generic Solver includes a heater, peak and two-load circuits and an ngspice profile template. The ngspice power-transfer case has an analytical maximum of 25 mW at a load of 1000 Ω. A licensed installation and validated model are needed for COMSOL and MAPDL engineering results. [COMSOL](COMSOL_INTEGRATION.md) · [MAPDL](ANSYS_INTEGRATION.md) · [Exchange contract](SOLVER_INTERFACE.md)
+
+## Fidelity, resources and failure records
+
+Profiles can define `fidelity_controls`, an `exit_status` map and a `limits` object such as `{"pool":"solver-seats","slots":2,"threads":4,"memory_mib":2048}`. Cooperating profiles sharing a license pool must share a workspace, pool name and slot count. The adapter holds an OS file lock during the child execution. Thread settings use solver environment variables. Linux uses `prlimit --as` for an address-space ceiling. Windows records the memory request without enforcing that ceiling. Queue admission and process execution each have a timeout. `solver inspect` reports visible resources.
+
+A delimited table can use `"select":{"t":1,"P":2}` to choose exactly one sweep/time row. Coordinate matching is exact after parsing a number. The profile maps as many scalar output columns as it declares. The solver model determines which Global Evaluation or result table its export writes.
+
+Every staged attempt produces `execution.json` with status, parameters, units, fidelity, model digest, revision, elapsed time, verified result when available, and log names. Nonconverged, missing and ambiguous results stay out of the training archive. Failures before staging can return directly to the caller. The outer application can retain its checkpoint and diagnose the failure. A successful receipt protects completed work. Interruption before a durable receipt can require a retry.
+
+For external NSGA-II studies add a simple `checkpoint` run name. The workspace holds the definition, per-evaluation receipts and `front.json` under `pareto/<name>/`. Repeating the job replays its seeded proposals, verifies receipt identities and resumes evaluation. Budget counts proposals. Separate counters expose unique points, duplicate proposals, replayed receipts, cache hits and new solver calls. [Operator field checks](RELEASE_1.3.md)

@@ -1,0 +1,80 @@
+{
+  "kind": "ahgp",
+  "samples": [
+    {
+      "point": [
+        0.0
+      ],
+      "value": 0.0
+    },
+    {
+      "point": [
+        0.125
+      ],
+      "value": 0.61009727294
+    },
+    {
+      "point": [
+        0.25
+      ],
+      "value": 0.998984619356
+    },
+    {
+      "point": [
+        0.375
+      ],
+      "value": 1.02908578161
+    },
+    {
+      "point": [
+        0.5
+      ],
+      "value": 0.698472144104
+    },
+    {
+      "point": [
+        0.625
+      ],
+      "value": 0.141591892229
+    },
+    {
+      "point": [
+        0.75
+      ],
+      "value": -0.421561318742
+    },
+    {
+      "point": [
+        0.875
+      ],
+      "value": -0.768622192301
+    },
+    {
+      "point": [
+        1.0
+      ],
+      "value": -0.758924274663
+    }
+  ],
+  "queries": [
+    [
+      0.2
+    ],
+    [
+      0.4
+    ],
+    [
+      0.88
+    ]
+  ],
+  "options": {
+    "methods": [
+      "global",
+      "cascade",
+      "smooth_local"
+    ],
+    "folds": 3,
+    "max_depth": 2
+  },
+  "validation_details": true
+}

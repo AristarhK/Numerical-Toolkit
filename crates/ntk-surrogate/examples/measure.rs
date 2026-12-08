@@ -1,7 +1,7 @@
 //! Separate-process benchmark. Keep timing fields out of reproducible SDK reports.
 use anyhow::Result;
 use ntk_surrogate::{
-    hierarchy::{Hierarchy, Options},
+    hierarchy::{Choice, Hierarchy, Options},
     GaussianProcess, Kernel, Prediction, Sample,
 };
 use serde::Deserialize;
@@ -15,6 +15,7 @@ struct Input {
     #[serde(default)]
     calibration: Vec<Sample>,
     kernel: Option<Kernel>,
+    fixed: Option<Choice>,
     #[serde(default)]
     options: Options,
 }
@@ -27,8 +28,16 @@ fn main() -> Result<()> {
         let gp = GaussianProcess::fit(&job.samples, kernel)?;
         (Box::new(move |x| gp.predict(x)), json!("legacy"), None)
     } else {
-        let gp = Hierarchy::fit(&job.samples, &[], &job.options, || Ok(()))?;
-        let selection = json!({"selected":gp.selected,"scores":gp.scores,"skipped":gp.skipped});
+        let (gp, selection) = if let Some(choice) = job.fixed {
+            (
+                Hierarchy::fixed(&job.samples, choice, &job.options)?,
+                json!({"selected":choice,"scores":[],"skipped":[]}),
+            )
+        } else {
+            let validated = Hierarchy::fit(&job.samples, &[], &job.options, || Ok(()))?;
+            let selection = json!({"selected":validated.selected,"scores":validated.scores,"skipped":validated.skipped});
+            (validated.into_fitted(), selection)
+        };
         let radius = gp.radius(&job.samples, &job.calibration, 0.95)?;
         (Box::new(move |x| gp.predict(x)), selection, radius)
     };

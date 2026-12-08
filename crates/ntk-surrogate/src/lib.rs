@@ -1,5 +1,6 @@
 //! Gaussian process regression, hierarchy selection and uncertainty calibration.
 #![forbid(unsafe_code)]
+pub mod acquisition;
 pub mod bayes;
 pub mod covariance;
 use anyhow::{ensure, Context, Result};
@@ -84,6 +85,8 @@ pub struct GaussianProcess {
     alpha: DVector<f64>,
     regression: Option<Regression>,
     nll: f64,
+    pub jitter: f64,
+    pub pivot_ratio: f64,
 }
 impl GaussianProcess {
     pub fn fit(samples: &[Sample], kernel: Kernel) -> Result<Self> {
@@ -116,16 +119,53 @@ impl GaussianProcess {
             }
         }
         let n = samples.len();
+        ensure!(
+            n.saturating_mul(n).saturating_mul(16) <= 512 * 1024 * 1024,
+            "dense GP covariance and its factor exceed the 512 MiB workspace limit"
+        );
         let k = DMatrix::from_fn(n, n, |i, j| {
             kernel.signal_variance
                 * shape.eval(&samples[i].point, &samples[j].point, &kernel.length_scales)
                 + if i == j { kernel.noise_variance } else { 0.0 }
         });
         ensure!(k.iter().all(|v| v.is_finite()), "nonfinite covariance");
-        let factor = k
-            .cholesky()
-            .context("singular covariance; check duplicate points, length scales and noise")?;
-        Self::from_factor(samples.to_owned(), kernel, shape, trend, factor)
+        // Scale regularization to the largest prior diagonal. Try the original system first.
+        let magnitude = k.diagonal().amax();
+        ensure!(
+            magnitude > 0.0,
+            "zero prior covariance; choose a different kernel or positive noise"
+        );
+        let mut jitter = 0.0;
+        let mut matrix = k;
+        loop {
+            if let Some(factor) = matrix.clone().cholesky() {
+                let pivots = factor.l_dirty().diagonal();
+                let ratio = pivots.min() / pivots.max();
+                if ratio > f64::EPSILON.sqrt() || jitter >= 1e-8 * magnitude {
+                    return Self::from_factor(
+                        samples.to_owned(),
+                        kernel,
+                        shape,
+                        trend,
+                        factor,
+                        jitter,
+                    );
+                }
+            }
+            let next = if jitter == 0.0 {
+                32.0 * f64::EPSILON * magnitude
+            } else {
+                jitter * 10.0
+            };
+            ensure!(
+                next > jitter && next <= 1e-6 * magnitude,
+                "covariance remains singular after bounded jitter"
+            );
+            for i in 0..n {
+                matrix[(i, i)] += next - jitter;
+            }
+            jitter = next;
+        }
     }
     fn check_sample(s: &Sample, k: &Kernel) -> Result<()> {
         ensure!(
@@ -142,6 +182,7 @@ impl GaussianProcess {
         shape: Covariance,
         trend: Trend,
         factor: Cholesky<f64, Dyn>,
+        jitter: f64,
     ) -> Result<Self> {
         let y = DVector::from_iterator(samples.len(), samples.iter().map(|s| s.value));
         let (residual, regression) = if let Some(mu) = kernel.mean {
@@ -184,6 +225,8 @@ impl GaussianProcess {
             shape,
             trend,
             samples,
+            pivot_ratio: factor.l_dirty().diagonal().min() / factor.l_dirty().diagonal().max(),
+            jitter,
             factor,
             alpha,
             regression,
@@ -220,8 +263,12 @@ impl GaussianProcess {
             "duplicate noiseless training points"
         );
         let n = self.samples.len();
+        ensure!(
+            (n + 1).saturating_pow(2).saturating_mul(16) <= 512 * 1024 * 1024,
+            "dense GP update exceeds workspace budget"
+        );
         let k = self.cross(&s.point)?;
-        let diag = self.cov(&s.point, &s.point) + self.kernel.noise_variance;
+        let diag = self.cov(&s.point, &s.point) + self.kernel.noise_variance + self.jitter;
         ensure!(
             diag > k.dot(&self.factor.solve(&k)),
             "singular covariance update"
@@ -236,6 +283,7 @@ impl GaussianProcess {
             self.shape.clone(),
             self.trend,
             factor,
+            self.jitter,
         )
     }
     /// Latent predictive variance includes uncertainty in the GLS trend.
@@ -265,5 +313,7 @@ impl GaussianProcess {
         })
     }
 }
+pub mod expression;
+pub mod fidelity;
 pub mod hierarchy;
 pub mod normalized;

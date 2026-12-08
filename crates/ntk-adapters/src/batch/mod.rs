@@ -1,7 +1,10 @@
 //! Explicitly configured native batch processes. No shell is used to expand arguments.
+mod failure;
 mod output;
+pub use failure::{ExecutionFailure, FailureCode};
 mod profile;
-use anyhow::{bail, ensure, Context, Result};
+pub mod resource;
+use anyhow::{ensure, Context, Result};
 use command_group::CommandGroup;
 use ntk_core::{
     EvaluationRequest, EvaluationResult, Quantity, Solver, SolverCapabilities, SolverError,
@@ -210,13 +213,37 @@ impl BatchSolver {
                 .all(|k| self.profile.outputs.contains_key(k)),
             "unknown requested output"
         );
-        if !matches!(self.profile.driver, Driver::Generic) {
-            ensure!(
-                r.study == serde_json::json!({}),
-                "configure batch study settings in the profile"
-            );
-        }
+        self.fidelity_parameters(r)?;
         Ok(())
+    }
+    fn fidelity_parameters(&self, r: &EvaluationRequest) -> Result<BTreeMap<String, Quantity>> {
+        let Some(level) = r.study.get("fidelity") else {
+            ensure!(
+                matches!(self.profile.driver, Driver::Generic) || r.study == serde_json::json!({}),
+                "unsupported batch study settings"
+            );
+            return Ok(BTreeMap::new());
+        };
+        ensure!(
+            matches!(self.profile.driver, Driver::Generic)
+                || r.study.as_object().is_some_and(|s| s.len() == 1),
+            "unbound batch study settings"
+        );
+        let level: ntk_core::fidelity::FidelityLevel = serde_json::from_value(level.clone())?;
+        level.validate()?;
+        level
+            .settings
+            .into_iter()
+            .map(|(key, value)| {
+                let b = self
+                    .profile
+                    .fidelity_controls
+                    .get(&key)
+                    .with_context(|| format!("unsupported fidelity control {key}"))?;
+                ensure!(b.unit == value.unit, "wrong fidelity unit for {key}");
+                Ok((b.parameter.clone(), value))
+            })
+            .collect()
     }
     fn verified(&self, r: &EvaluationRequest, value: &EvaluationResult) -> Result<()> {
         value.validate_for(r)?;
@@ -279,11 +306,13 @@ impl BatchSolver {
         receipt: Option<&Path>,
     ) -> Result<EvaluationResult> {
         let lookup = Instant::now();
-        self.check(r)?;
-        ensure!(
-            !self.cancel.load(Ordering::Relaxed),
-            "calculation cancelled"
-        );
+        self.check(r)
+            .map_err(|e| ExecutionFailure::new(FailureCode::InvalidInput, e))?;
+        if self.cancel.load(Ordering::Relaxed) {
+            return Err(
+                ExecutionFailure::new(FailureCode::Cancelled, "calculation cancelled").into(),
+            );
+        }
         ensure!(
             hash_file(&self.executable)? == self.exe_digest,
             "executable changed; reopen the connection"
@@ -313,9 +342,20 @@ impl BatchSolver {
             }
         }
         let dir = new_dir(&self.runs)?;
-        let result = self
-            .execute(r, &dir, receipt)
-            .with_context(|| format!("batch run {}", dir.display()))?;
+        let result = self.execute(r, &dir, receipt);
+        let (status, diagnostic) = match &result {
+            Ok(_) => (FailureCode::Succeeded, None),
+            Err(e) => (ExecutionFailure::code(e), Some(format!("{e:#}"))),
+        };
+        let record = serde_json::json!({"status":status,"diagnostic":diagnostic,"request":r,
+            "model_sha256":self.model_digest,"solver_revision":self.profile.solver_revision,
+            "ntk_version":env!("CARGO_PKG_VERSION"),"elapsed_ms":lookup.elapsed().as_millis(),"run_dir":dir,
+            "stdout":"stdout.log","stderr":"stderr.log","result":result.as_ref().ok(),"source":"batch_solver"});
+        ntk_runtime::atomic_write(
+            &dir.join("execution.json"),
+            &serde_json::to_vec_pretty(&record)?,
+        )?;
+        let result = result.with_context(|| format!("batch run {}", dir.display()))?;
         if let Some(cache) = &self.cache {
             cache.cache_evaluation(r, &result)?;
         }
@@ -355,6 +395,9 @@ impl BatchSolver {
             );
         }
         fs::write(dir.join("request.json"), serde_json::to_vec_pretty(r)?)?;
+        let fidelity = self.fidelity_parameters(r)?;
+        let mut model_parameters = r.parameters.clone();
+        model_parameters.extend(fidelity.clone());
         let mut vars = BTreeMap::from([
             ("model".into(), model_name.into()),
             ("request".into(), "request.json".into()),
@@ -362,6 +405,9 @@ impl BatchSolver {
         ]);
         for (key, value) in &r.parameters {
             vars.insert(format!("param:{key}"), value.value.to_string());
+        }
+        for (name, q) in &fidelity {
+            vars.insert(format!("fidelity:{name}"), q.value.to_string());
         }
         if let Some(acc) = r.requested_accuracy {
             vars.insert("accuracy".into(), acc.to_string());
@@ -385,9 +431,13 @@ impl BatchSolver {
                 .into(),
                 tag.clone(),
                 "-pname".into(),
-                r.parameters.keys().cloned().collect::<Vec<_>>().join(","),
+                model_parameters
+                    .keys()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(","),
                 "-plist".into(),
-                r.parameters
+                model_parameters
                     .values()
                     .map(|q| {
                         if q.unit == "1" {
@@ -424,7 +474,27 @@ impl BatchSolver {
                 &serde_json::json!({"executable":self.executable,"arguments":args,"cwd":dir,"timeout_ms":limit.as_millis(),"identity":self.identity}),
             )?,
         )?;
-        let mut command = Command::new(&self.executable);
+        let _slot = profile
+            .limits
+            .as_ref()
+            .map(|l| {
+                l.acquire(
+                    &self
+                        .runs
+                        .parent()
+                        .context("missing workspace")?
+                        .join("resource-pools"),
+                    &self.cancel,
+                    limit,
+                )
+            })
+            .transpose()?;
+        let mut command = if let Some(l) = &profile.limits {
+            l.command(&self.executable)?
+        } else {
+            Command::new(&self.executable)
+        };
+
         #[cfg(windows)]
         if matches!(
             profile.driver,
@@ -452,9 +522,12 @@ impl BatchSolver {
             !self.cancel.load(Ordering::Relaxed),
             "calculation cancelled"
         );
-        let mut child = command
-            .group_spawn()
-            .context("starting configured executable")?;
+        let mut child = command.group_spawn().map_err(|e| {
+            ExecutionFailure::new(
+                FailureCode::LaunchFailed,
+                format!("starting configured executable: {e}"),
+            )
+        })?;
         if let Some(receipt) = receipt {
             if let Err(e) = ntk_runtime::atomic_write(
                 &receipt.with_extension("launched"),
@@ -471,19 +544,30 @@ impl BatchSolver {
             if cancelled || launched.elapsed() >= limit {
                 child.kill().context("terminating process group")?;
                 child.wait()?;
-                bail!(if cancelled {
-                    "calculation cancelled"
+                return Err(if cancelled {
+                    ExecutionFailure::new(FailureCode::Cancelled, "calculation cancelled")
                 } else {
-                    "solver timeout"
-                });
+                    ExecutionFailure::new(FailureCode::Timeout, "solver timeout")
+                }
+                .into());
             }
             if let Some(status) = child.try_wait()? {
-                ensure!(
-                    status
+                if !status
+                    .code()
+                    .is_some_and(|code| profile.success_codes.contains(&code))
+                {
+                    let code = status
                         .code()
-                        .is_some_and(|c| profile.success_codes.contains(&c)),
-                    "unexpected exit status {status}"
-                );
+                        .and_then(|code| profile.exit_status.get(&code))
+                        .copied()
+                        .map(FailureCode::from)
+                        .unwrap_or(FailureCode::UnknownError);
+                    return Err(ExecutionFailure::new(
+                        code,
+                        format!("unexpected exit status {status}"),
+                    )
+                    .into());
+                }
                 break;
             }
             thread::sleep(Duration::from_millis(10).min(limit.saturating_sub(launched.elapsed())));
@@ -492,7 +576,36 @@ impl BatchSolver {
             &dir.join(&profile.output_file),
             &profile.output_format,
             &profile.outputs,
-        )?;
+        )
+        .map_err(|e| {
+            if e.is::<ExecutionFailure>() {
+                e
+            } else {
+                ExecutionFailure::new(FailureCode::ExportFailed, e).into()
+            }
+        })?;
+        if wire.status != ntk_core::EvaluationStatus::Succeeded {
+            return Err(ExecutionFailure::new(
+                wire.status.into(),
+                format!(
+                    "evaluation status is {:?}: {}",
+                    wire.status,
+                    wire.diagnostics.join(", ")
+                ),
+            )
+            .into());
+        }
+        if !wire.convergence.converged
+            || profile
+                .residual_limit
+                .is_some_and(|limit| wire.convergence.residual.is_none_or(|v| v > limit))
+        {
+            return Err(ExecutionFailure::new(
+                FailureCode::NonConverged,
+                "solver did not converge or missed residual threshold",
+            )
+            .into());
+        }
         let mut value = EvaluationResult {
             inputs: r.parameters.clone(),
             outputs: wire.outputs,
@@ -509,11 +622,13 @@ impl BatchSolver {
                 ("solver_revision".into(), profile.solver_revision.clone()),
                 ("model_hash".into(), self.identity.clone()),
                 ("model_sha256".into(), self.model_digest.clone()),
+                ("ntk_version".into(), env!("CARGO_PKG_VERSION").into()),
                 ("run_dir".into(), dir.display().to_string()),
                 ("cache".into(), "miss".into()),
             ]),
         };
-        self.verified(r, &value)?;
+        self.verified(r, &value)
+            .map_err(|e| ExecutionFailure::new(FailureCode::ExportFailed, e))?;
         if let Some(receipt) = receipt {
             ntk_runtime::atomic_write(receipt, &serde_json::to_vec(&(r, &value))?)?;
         }
@@ -551,6 +666,9 @@ impl Solver for BatchSolver {
     }
     fn evaluate(&mut self, r: &EvaluationRequest) -> Result<EvaluationResult, SolverError> {
         self.evaluate_inner(r, None)
-            .map_err(|e| SolverError::Failed(format!("{e:#}")))
+            .map_err(|e| SolverError::Execution {
+                code: ExecutionFailure::code(&e),
+                message: format!("{e:#}"),
+            })
     }
 }

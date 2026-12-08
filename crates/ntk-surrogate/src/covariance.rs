@@ -7,6 +7,9 @@ use serde::{Deserialize, Serialize};
 pub enum Covariance {
     #[default]
     Rbf,
+    Matern12,
+    Linear,
+    WhiteNoise,
     Matern32,
     Matern52,
     RationalQuadratic {
@@ -23,6 +26,10 @@ pub enum Covariance {
         weight: f64,
         left: Box<Self>,
         right: Box<Self>,
+    },
+    Amplitude {
+        factor: f64,
+        inner: Box<Self>,
     },
     Rescaled {
         scale: f64,
@@ -44,6 +51,13 @@ impl Covariance {
                 ensure!((0.0..=1.0).contains(weight), "invalid covariance weight");
                 left.validate()?;
                 right.validate()?;
+            }
+            Self::Amplitude { factor, inner } => {
+                ensure!(
+                    factor.is_finite() && *factor >= 0.,
+                    "invalid covariance amplitude"
+                );
+                inner.validate()?;
             }
             Self::Rescaled { scale, inner } => {
                 ensure!(scale.is_finite() && *scale > 0.0, "invalid scale");
@@ -76,13 +90,24 @@ impl Covariance {
         };
         match self {
             Self::Rbf => (-0.5 * d2()).exp(),
+            Self::Matern12 => (-d2().sqrt()).exp(),
+            Self::WhiteNoise => f64::from(a == b),
+            Self::Linear => coords().map(|((x, y), l)| (x / l) * (y / l)).sum(),
             Self::Matern32 => {
                 let r = (3.0 * d2()).sqrt();
-                (1.0 + r) * (-r).exp()
+                if r.is_infinite() {
+                    0.
+                } else {
+                    (1.0 + r) * (-r).exp()
+                }
             }
             Self::Matern52 => {
                 let r = (5.0 * d2()).sqrt();
-                (1.0 + r + r * r / 3.0) * (-r).exp()
+                if r > 750. {
+                    0.
+                } else {
+                    (1.0 + r + r * r / 3.0) * (-r).exp()
+                }
             }
             Self::RationalQuadratic { alpha } => (1.0 + d2() / (2.0 * alpha)).powf(-alpha),
             Self::Polynomial { degree, bias } => (bias
@@ -100,6 +125,7 @@ impl Covariance {
                 left,
                 right,
             } => weight * left.eval(a, b, scales) + (1.0 - weight) * right.eval(a, b, scales),
+            Self::Amplitude { factor, inner } => factor * inner.eval(a, b, scales),
             Self::Rescaled { scale, inner } => {
                 inner.eval(a, b, &scales.iter().map(|l| l * scale).collect::<Vec<_>>())
             }

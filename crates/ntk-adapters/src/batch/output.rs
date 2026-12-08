@@ -49,15 +49,44 @@ pub(super) fn read(
             convergence_column,
             columns,
         } => {
-            let (header, record) = if let Output::Table { delimiter, .. } = format {
+            let (header, record) = if let Output::Table {
+                delimiter, select, ..
+            } = format
+            {
                 let mut reader = csv::ReaderBuilder::new()
                     .delimiter(*delimiter as u8)
                     .trim(csv::Trim::All)
                     .from_reader(bytes.as_slice());
                 let header = reader.headers()?.clone();
-                let mut records = reader.records();
-                let row = records.next().context("missing output row")??;
-                ensure!(records.next().is_none(), "expected exactly one output row");
+                let keys = select
+                    .iter()
+                    .map(|(key, wanted)| {
+                        ensure!(wanted.is_finite(), "nonfinite table selector");
+                        let mut matches = header.iter().enumerate().filter(|(_, name)| name == key);
+                        let (i, _) = matches
+                            .next()
+                            .with_context(|| format!("missing selector {key}"))?;
+                        ensure!(matches.next().is_none(), "ambiguous selector column {key}");
+                        Ok((i, *wanted))
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                let mut selected = None;
+                for row in reader.records() {
+                    let row = row?;
+                    let mut matches = true;
+                    for &(i, wanted) in &keys {
+                        let found = row[i]
+                            .parse::<f64>()
+                            .context("non-numeric sweep or time coordinate")?;
+                        ensure!(found.is_finite(), "invalid sweep or time coordinate");
+                        matches &= found == wanted;
+                    }
+                    if matches {
+                        ensure!(selected.is_none(), "expected exactly one output row");
+                        selected = Some(row);
+                    }
+                }
+                let row = selected.context("missing output row matching selectors")?;
                 (header, row)
             } else {
                 let mut lines = std::str::from_utf8(&bytes)?
@@ -94,10 +123,13 @@ pub(super) fn read(
                 );
                 get(convergence_column)?.parse::<f64>()? == 1.0
             } else {
-                ensure!(
-                    get(status_column)? == "succeeded",
-                    "solver did not report succeeded"
-                );
+                let status: EvaluationStatus = serde_json::from_value(get(status_column)?.into())
+                    .context("unrecognized table evaluation status")?;
+                if status != EvaluationStatus::Succeeded {
+                    return Err(
+                        super::ExecutionFailure::new(status.into(), get(status_column)?).into(),
+                    );
+                }
                 get(convergence_column)?
                     .parse::<bool>()
                     .context("convergence field must be true or false")?

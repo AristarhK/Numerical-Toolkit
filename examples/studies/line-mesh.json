@@ -1,0 +1,17 @@
+{
+  "kind": "adapt_line_mesh",
+  "request": {
+    "source": {
+      "file": "line.json",
+      "format": "ntk-line-v1",
+      "length_unit": "m",
+      "sha256": "d5fce22071b00fb38472f3b926a1a82e262e35204d70f9d79c2b07d94511cc85"
+    },
+    "geometry_parameters": {},
+    "target_size": {
+      "value": 0.2,
+      "unit": "m"
+    },
+    "max_elements": 20
+  }
+}

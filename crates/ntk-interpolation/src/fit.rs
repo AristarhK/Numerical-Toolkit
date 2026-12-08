@@ -105,6 +105,12 @@ impl Approximation {
             domain: [lo, hi],
         })
     }
+    pub fn coefficients(&self) -> &[f64] {
+        self.coefficients.as_slice()
+    }
+    pub fn centers(&self) -> &[f64] {
+        &self.centers
+    }
     pub fn evaluate(&self, x: f64) -> Result<f64> {
         let [lo, hi] = self.domain;
         ensure!(x >= lo && x <= hi, "query outside fitting domain");

@@ -63,14 +63,19 @@ fn dispatch(input: &[u8]) -> Result<Value, (&'static str, String)> {
         } => {
             let dir = workspace.unwrap_or_else(|| PathBuf::from("."));
             let profile = profile.map(|p| dir.join(p));
-            ntk_studies::execute(
+            return ntk_studies::execute(
                 job,
                 &dir,
                 profile.as_deref(),
                 Arc::new(AtomicBool::new(false)),
             )
             .map(|(report, complete)| json!({"complete":complete, "report":report}))
-            .map_err(|e| format!("{e:#}"))
+            .map_err(|e| {
+                (
+                    ntk_studies::failure_code(&e).unwrap_or("calculation_error"),
+                    format!("{e:#}"),
+                )
+            });
         }
         Request::RootStart {
             method,

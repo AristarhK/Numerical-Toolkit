@@ -19,6 +19,9 @@ pub enum Output {
     /// A header and one data row. Keys in columns are NTK output names.
     Table {
         delimiter: char,
+        /// Match one row by named numeric coordinates (e.g. time and sweep parameter).
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        select: BTreeMap<String, f64>,
         status_column: String,
         convergence_column: String,
         columns: BTreeMap<String, String>,
@@ -60,6 +63,12 @@ pub struct Profile {
     pub cache: bool,
     #[serde(default = "success")]
     pub success_codes: Vec<i32>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub exit_status: BTreeMap<i32, ntk_core::EvaluationStatus>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fidelity_controls: BTreeMap<String, ntk_core::fidelity::Binding>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limits: Option<super::resource::Limits>,
     /// Discard the private input copy after a verified run. Keep failed runs for diagnosis.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub discard_input: bool,
@@ -80,6 +89,9 @@ pub(super) fn simple_name(s: &str) -> bool {
 }
 impl Profile {
     pub(super) fn validate(&self) -> Result<()> {
+        if let Some(limits) = &self.limits {
+            limits.validate()?;
+        }
         ensure!(self.version == 1, "unsupported connection profile version");
         ensure!(
             !self.model_id.trim().is_empty() && !self.solver_revision.trim().is_empty(),
@@ -101,6 +113,29 @@ impl Profile {
                 "invalid name or missing unit for {k}"
             );
         }
+        let mut names: std::collections::BTreeSet<_> = self.inputs.keys().collect();
+        for (key, b) in &self.fidelity_controls {
+            ensure!(
+                simple_name(key)
+                    && b.parameter
+                        .as_bytes()
+                        .first()
+                        .is_some_and(u8::is_ascii_alphabetic)
+                    && b.parameter
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || c == b'_')
+                    && !b.unit.trim().is_empty()
+                    && names.insert(&b.parameter),
+                "invalid or duplicate fidelity parameter binding"
+            );
+        }
+        ensure!(
+            self.exit_status
+                .iter()
+                .all(|(k, s)| !self.success_codes.contains(k)
+                    && *s != ntk_core::EvaluationStatus::Succeeded),
+            "failure exit codes must be distinct from success codes"
+        );
         let mut occupied: std::collections::BTreeSet<_> = [
             "request.json",
             "input.txt",
@@ -113,6 +148,7 @@ impl Profile {
             "stderr.log",
             "mapdl.log",
             "launch.json",
+            "execution.json",
         ]
         .into_iter()
         .map(str::to_owned)

@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 mod advanced;
 mod comparison;
+pub mod curve;
 mod operating;
 mod pareto;
 mod surrogate;
@@ -27,6 +28,12 @@ use std::{
 enum Study {
     OperatingPoint(Box<operating::Job>),
     Compare1d(Box<comparison::Job>),
+    CurveFit(Box<curve::Job>),
+    AdaptLineMesh {
+        request: ntk_core::mesh::AdaptMesh,
+    },
+    FidelityGp(Box<ntk_surrogate::fidelity::Job>),
+    Recommend(Box<ntk_surrogate::acquisition::Request>),
     Nsga2(Box<pareto::Job>),
     Ahgp(Box<surrogate::Job>),
     GaussianProcess {
@@ -230,6 +237,17 @@ fn single_input(s: &BatchSolver) -> Result<Vec<String>> {
     );
     Ok(s.profile().inputs.keys().cloned().collect())
 }
+/// Stable solver failure code when a study stops on its external driver.
+pub fn failure_code(error: &anyhow::Error) -> Option<&'static str> {
+    if let Some(ntk_core::SolverError::Execution { code, .. }) =
+        error.downcast_ref::<ntk_core::SolverError>()
+    {
+        return Some(code.as_str());
+    }
+    error
+        .downcast_ref::<ntk_adapters::batch::ExecutionFailure>()
+        .map(|e| e.status.as_str())
+}
 pub fn execute(
     raw: Value,
     workspace: &Path,
@@ -260,6 +278,37 @@ fn run(
 ) -> Result<(Value, bool)> {
     let quantity = match &job {
         Study::OperatingPoint(spec) => return spec.run(workspace, profile, cancel, progress),
+        Study::AdaptLineMesh { request } => {
+            let mut request = request.clone();
+            request.source.file = workspace.join(request.source.file);
+            let result =
+                ntk_adapters::mesh::LineAdapter::refine(&request, &workspace.join("meshes"))?;
+            return Ok((json!({"kind":"adapt_line_mesh","report":result}), true));
+        }
+        Study::FidelityGp(spec) => {
+            let report = spec.run(|| {
+                ensure!(!cancel.load(Ordering::Relaxed), "study cancelled");
+                Ok(())
+            })?;
+            return Ok((json!({"kind":"fidelity_gp","report":report}), true));
+        }
+        Study::Recommend(spec) => {
+            let proposals = spec.recommend(|| {
+                ensure!(!cancel.load(Ordering::Relaxed), "study cancelled");
+                Ok(())
+            })?;
+            let filled = proposals.len() == spec.batch.unwrap_or(1);
+            return Ok((
+                json!({"kind":"recommend","report":{"proposals":proposals,"solver_calls":0}}),
+                filled,
+            ));
+        }
+        Study::CurveFit(spec) => {
+            return Ok((
+                json!({"kind":"curve_fit","report":spec.run(&cancel)?}),
+                true,
+            ))
+        }
         Study::Compare1d(spec) => return spec.run(workspace, &cancel),
         Study::Nsga2(spec) => return spec.run(workspace, profile, cancel),
         Study::Ahgp(spec) => return spec.run(workspace, profile, cancel),
@@ -290,7 +339,7 @@ fn run(
                 })
                 .collect::<Result<Vec<_>>>()?;
             return Ok((
-                json!({"kind":"gaussian_process","report":{"intercept":gp.intercept(),"predictions":predictions}}),
+                json!({"kind":"gaussian_process","report":{"intercept":gp.intercept(),"predictions":predictions,"jitter":gp.jitter,"cholesky_pivot_ratio":gp.pivot_ratio}}),
                 true,
             ));
         }

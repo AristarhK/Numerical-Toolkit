@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod approx;
 mod reports;
 mod solver;
 mod study;
@@ -24,6 +25,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Fit tabulated functions and export predictions, formulas and plots.
+    Approx(Box<approx::Options>),
     /// Optimize, sample, interpolate or estimate grid convergence from a JSON study.
     Study(study::Args),
     /// Configure and run external batch solvers.
@@ -308,6 +311,7 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     tracing::debug!("running NTK command");
     match cli.command {
+        Command::Approx(args) => approx::run(*args)?,
         Command::Study(args) => study::run(args)?,
         Command::Solver { command } => solver::dispatch(*command)?,
         Command::Root(args) => {

@@ -1,0 +1,109 @@
+{
+  "kind": "recommend",
+  "samples": [
+    {
+      "point": [
+        0.0
+      ],
+      "value": 0.0
+    },
+    {
+      "point": [
+        0.125
+      ],
+      "value": 0.61009727294
+    },
+    {
+      "point": [
+        0.25
+      ],
+      "value": 0.998984619356
+    },
+    {
+      "point": [
+        0.375
+      ],
+      "value": 1.02908578161
+    },
+    {
+      "point": [
+        0.5
+      ],
+      "value": 0.698472144104
+    },
+    {
+      "point": [
+        0.625
+      ],
+      "value": 0.141591892229
+    },
+    {
+      "point": [
+        0.75
+      ],
+      "value": -0.421561318742
+    },
+    {
+      "point": [
+        0.875
+      ],
+      "value": -0.768622192301
+    },
+    {
+      "point": [
+        1.0
+      ],
+      "value": -0.758924274663
+    }
+  ],
+  "bounds": [
+    [
+      0,
+      1
+    ]
+  ],
+  "design": "latin_hypercube",
+  "candidate_count": 32,
+  "seed": 130,
+  "goal": "maximize",
+  "acquisition": "expected_improvement",
+  "batch": 2,
+  "min_distance": 0.025,
+  "constraints": [
+    {
+      "samples": [
+        {
+          "point": [
+            0
+          ],
+          "value": 0
+        },
+        {
+          "point": [
+            0.25
+          ],
+          "value": 0.25
+        },
+        {
+          "point": [
+            0.5
+          ],
+          "value": 0.5
+        },
+        {
+          "point": [
+            0.75
+          ],
+          "value": 0.75
+        },
+        {
+          "point": [
+            1
+          ],
+          "value": 1
+        }
+      ],
+      "upper": 0.75
+    }
+  ]
+}

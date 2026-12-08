@@ -51,6 +51,9 @@ jobs:
           version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([^"]*\)"/\1/p' Cargo.toml)
           if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then test "v$version" = "$RELEASE_TAG"; fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
+          platform="${{ matrix.platform }}"
+          if [[ -f scripts/validate-curves.py && "$platform" == linux-x86_64 ]]; then platform=linux-x64; fi
+          echo "ARCHIVE_PLATFORM=$platform" >> "$GITHUB_ENV"
       - name: Linux runtime and build dependencies
         if: runner.os == 'Linux'
         run: |
@@ -65,13 +68,27 @@ jobs:
         run: |
           mkdir -p dist
           git check-ref-format --branch "$ARCHIVE_REF"
-          archive="ntk-$VERSION-$PLATFORM.$EXTENSION"
+          archive="ntk-$VERSION-$ARCHIVE_PLATFORM.$EXTENSION"
           git show "$ARCHIVE_REF:portable/$archive" > "dist/$archive"
           git show "$ARCHIVE_REF:portable/$archive.sha256" > "dist/$archive.sha256"
-      - name: Activate stable Rust for source builds
+      - name: Install Rust for source builds
         if: inputs.archive_ref == ''
         shell: bash
-        run: rustup toolchain install stable --profile minimal
+        run: |
+          toolchain=stable
+          if [[ -f Containerfile ]]; then toolchain=1.94.0; fi
+          rustup toolchain install "$toolchain" --profile minimal --component rustfmt --component clippy
+          echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
+      - name: Formatting and Clippy
+        if: inputs.archive_ref == '' && runner.os == 'Linux' && hashFiles('Containerfile') != ''
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Optimized workspace checks
+        if: inputs.archive_ref == '' && hashFiles('Containerfile') != '' && runner.os == 'Linux'
+        run: |
+          cargo test --workspace --release --locked
+          cargo build --workspace --release --locked
       - name: Regression tests
         if: inputs.archive_ref == ''
         run: cargo test --workspace --locked
@@ -89,12 +106,12 @@ jobs:
           EXTENSION: ${{ matrix.extension }}
         run: |
           cd dist
-          sha256sum -c "ntk-$VERSION-$PLATFORM.$EXTENSION.sha256"
+          sha256sum -c "ntk-$VERSION-$ARCHIVE_PLATFORM.$EXTENSION.sha256"
           mkdir extracted
           if [[ "$EXTENSION" == zip ]]; then
-            unzip -q "ntk-$VERSION-$PLATFORM.zip" -d extracted
+            unzip -q "ntk-$VERSION-$ARCHIVE_PLATFORM.zip" -d extracted
           else
-            tar xzf "ntk-$VERSION-$PLATFORM.tar.gz" -C extracted
+            tar xzf "ntk-$VERSION-$ARCHIVE_PLATFORM.tar.gz" -C extracted
           fi
       - name: Compare SDK and CLI on packaged study examples
         if: inputs.archive_ref == '' && hashFiles('scripts/verify-comsol-launch.py') != ''
@@ -109,6 +126,13 @@ jobs:
             exe=ntk-cli
             if [[ "$RUNNER_OS" == Windows ]]; then exe=ntk-cli.exe; fi
             python -X utf8 scripts/validate-engineering.py --binary "$kit/$exe"
+          fi
+          if [[ -f scripts/validate-curves.py ]]; then
+            exe=ntk-cli; lib=libntk_sdk.so
+            if [[ "$RUNNER_OS" == Windows ]]; then exe=ntk-cli.exe; lib=ntk_sdk.dll; fi
+            python -X utf8 scripts/validate-curves.py "$kit/$exe" --library "$kit/$lib"
+            python -X utf8 scripts/validate-adapters.py "$kit/$exe"
+            python -X utf8 scripts/validate-adaptive-studies.py "$kit/$exe"
           fi
       - name: Linux portable runtime smoke test
         if: runner.os == 'Linux'
@@ -144,9 +168,38 @@ jobs:
             dist/*.tar.gz
             dist/*.sha256
           if-no-files-found: error
+  containers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+      - name: Build and verify CPU-only OCI images with Podman
+        if: hashFiles('Containerfile') != ''
+        run: |
+          bash scripts/check-containers.sh podman
+  checksums:
+    needs: [package, containers]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: portable-*
+          merge-multiple: true
+          path: dist
+      - name: Verify the two native payloads
+        working-directory: dist
+        run: |
+          cat *.sha256 | LC_ALL=C sort -k2 > SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 2
+          sha256sum --strict -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-checksums
+          path: dist/SHA256SUMS
   publish:
     if: github.event_name == 'push' || inputs.publish
-    needs: package
+    needs: checksums
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -160,6 +213,10 @@ jobs:
           pattern: portable-*
           merge-multiple: true
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-checksums
+          path: dist
       - name: Publish only after both native smoke tests pass
         shell: bash
         run: |
@@ -167,7 +224,7 @@ jobs:
           sha256sum -c *.sha256
           if gh release view "$RELEASE_TAG"; then
             # Recovery can add missing files, while existing assets stay protected.
-            gh release upload "$RELEASE_TAG" *.zip *.tar.gz *.sha256
+            gh release upload "$RELEASE_TAG" *.zip *.tar.gz *.sha256 SHA256SUMS
           else
-            gh release create "$RELEASE_TAG" --verify-tag --generate-notes *.zip *.tar.gz *.sha256
+            gh release create "$RELEASE_TAG" --verify-tag --generate-notes *.zip *.tar.gz *.sha256 SHA256SUMS
           fi

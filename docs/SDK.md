@@ -46,8 +46,12 @@ Every request has integer `version: 1` and `op`. Pass finite double-precision co
 | `root_start` | `method` (`bisection` or `brent_dekker`), ordered `bounds` and optional `options` | `next`, `state` and a numerical `report` |
 | `root_tell` | Previous `state`, exact requested `x` and function `value` | Same response shape. At `next:null` inspect `report.stop_reason` and `report.residual` |
 
-For SDK study calls the default workspace is the process working directory. Relative profile paths resolve against the workspace, and model paths against the profile's directory. Malformed requests return `invalid_request`, unknown protocol versions return `unsupported_version` and failed study or root operations return `calculation_error`. A valid study stopped by its budget returns a successful envelope with `complete:false`. The C caller owns each returned UTF-8 response and releases it with `ntk_free_v1`. The schemas live in `sdk/schema/request-v1.json` and `sdk/schema/response-v1.json`.
+For SDK study calls the default workspace is the process working directory. Relative profile paths resolve against the workspace, and model paths against the profile's directory. Malformed requests return `invalid_request`, unknown protocol versions return `unsupported_version` and numerical failures return `calculation_error`. A valid study stopped by its budget returns a successful envelope with `complete:false`. The C caller owns each returned UTF-8 response and releases it with `ntk_free_v1`. The schemas live in `sdk/schema/request-v1.json` and `sdk/schema/response-v1.json`.
 
 ## External mesher interface
 
 The Rust `MeshAdapter` trait in `ntk-core` takes an `AdaptMesh` request and working directory and returns a `MeshArtifact`. Declare the input mesh path, format, SHA-256, length unit, named geometry parameters, target size in the same length unit and element budget. The provider creates a new file. The consumer verifies its digest and includes it as a solver-profile resource so cache identity reflects the mesh. The numerical kernel has no PlasmaMesh dependency.
+
+## Tabulated curves and candidate batches
+
+`Toolkit.approx(x, functions, **options)` returns `functions`, `x_unit` and `warnings` directly. Pass named arrays from a verified solver result in the common independent-coordinate order. The C equivalent is the ABI v1 study request with `kind: "curve_fit"`. Additional jobs include `recommend`, `fidelity_gp` and `adapt_line_mesh`. A downstream external-driver failure can return a specific code such as `license_error`, `non_converged` or `timeout`. The response schema lists the complete set. [Runnable example](APPROXIMATION.md) · [ABI response schema](../sdk/schema/response-v1.json)

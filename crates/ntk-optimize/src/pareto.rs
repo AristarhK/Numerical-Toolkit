@@ -121,7 +121,14 @@ impl Problem {
                     distances[front[0]] = f64::INFINITY;
                     distances[front[end]] = f64::INFINITY;
                     for k in 1..end {
-                        distances[front[k]] += (value(k + 1) - value(k - 1)) / span;
+                        let gap = if span.is_finite() {
+                            (value(k + 1) - value(k - 1)) / span
+                        } else {
+                            let scale = value(end).abs().max(value(0).abs());
+                            (value(k + 1) / scale - value(k - 1) / scale)
+                                / (value(end) / scale - value(0) / scale)
+                        };
+                        distances[front[k]] += gap;
                     }
                 }
             }

@@ -80,6 +80,35 @@ impl Interpolant {
             slopes,
         })
     }
+    /// Coefficients in t=(x-left)/(right-left), in ascending powers from 0 to 3.
+    /// The first two elements of each record are the inclusive interval bounds.
+    pub fn segments(&self) -> Result<Vec<[f64; 6]>> {
+        self.nodes
+            .windows(2)
+            .enumerate()
+            .map(|(i, w)| {
+                let [[a, y], [b, z]] = [w[0], w[1]];
+                let delta = z - y;
+                let (c1, c2, c3) = if let Some(m) = &self.slopes {
+                    let left = (b - a) * m[i];
+                    let right = (b - a) * m[i + 1];
+                    (
+                        left,
+                        3.0 * delta - 2.0 * left - right,
+                        left + right - 2.0 * delta,
+                    )
+                } else {
+                    (delta, 0.0, 0.0)
+                };
+                let row = [a, b, y, c1, c2, c3];
+                ensure!(
+                    row.iter().all(|v| v.is_finite()),
+                    "segment coefficients exceed floating-point range"
+                );
+                Ok(row)
+            })
+            .collect()
+    }
     /// Continue with the tangent at the nearest endpoint for a labelled extrapolation.
     pub fn evaluate_extended(&self, x: f64) -> Result<f64> {
         let last = self.nodes.len() - 1;
