@@ -29,6 +29,15 @@ The desktop stores experiments in `experiments/ntk.sqlite3` inside the workspace
 
 The archives include a native x64 library, C header, Python ctypes module, schemas and examples. Run `python sdk/examples/root.py` from the extracted archive to try the ABI v1 interface. [SDK reference](docs/SDK.md)
 
+## Verify a 1.0.0 portable download
+
+| Platform | Archive | SHA-256 file |
+|---|---|---|
+| Windows x64 | [ZIP](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-windows-x64.zip) | [Windows checksum](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-windows-x64.zip.sha256) |
+| Linux x86_64 | [TAR.GZ](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-linux-x86_64.tar.gz) | [Linux checksum](https://github.com/AristarhK/Numerical-Toolkit/releases/download/v1.0.0/ntk-1.0.0-linux-x86_64.tar.gz.sha256) |
+
+Save both files in the same folder. On Windows, run `Get-FileHash .\ntk-1.0.0-windows-x64.zip -Algorithm SHA256` in PowerShell and compare the result with the first value in the checksum file. Extract the ZIP and open `ntk.exe`. On Linux, run `sha256sum -c ntk-1.0.0-linux-x86_64.tar.gz.sha256` before extracting the archive.
+
 ## Development
 
 ```sh
