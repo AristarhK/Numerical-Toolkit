@@ -1,0 +1,69 @@
+name: Publish container images
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build and attach the OCI archives to
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: release-images-${{ inputs.tag }}
+  cancel-in-progress: false
+jobs:
+  images:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Validate the release tag
+        shell: bash
+        run: '[[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]'
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - name: Build, run and export the tagged images
+        if: hashFiles('Containerfile') != ''
+        shell: bash
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([^"]*\)"/\1/p' Cargo.toml)
+          test "v$version" = "$RELEASE_TAG"
+          bash scripts/check-containers.sh podman
+          mkdir -p dist-oci
+          cd dist-oci
+          for stage in core builder; do
+            archive="ntk-$stage-$version.tar.gz"
+            podman save --format oci-archive "ntk-$stage:$version" | gzip -1 > "$archive"
+            tar -tzf "$archive" > "$RUNNER_TEMP/ntk-$stage-contents"
+            grep -Exq '(\./)?oci-layout' "$RUNNER_TEMP/ntk-$stage-contents"
+            grep -Exq '(\./)?index\.json' "$RUNNER_TEMP/ntk-$stage-contents"
+          done
+          sha256sum ntk-*.tar.gz > OCI-SHA256SUMS
+          sha256sum --strict -c OCI-SHA256SUMS
+      - name: Attach OCI archives and checksums to the release
+        if: hashFiles('dist-oci/OCI-SHA256SUMS') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        working-directory: dist-oci
+        shell: bash
+        run: |
+          api_url=$(gh release view "$RELEASE_TAG" --json apiUrl --jq '.apiUrl')
+          gh api --paginate "$api_url/assets?per_page=100" --jq '.[] | [.name, .digest] | @tsv' > "$RUNNER_TEMP/ntk-existing-assets"
+          for file in ntk-*.tar.gz OCI-SHA256SUMS; do
+            existing=$(awk -v file="$file" '$1 == file { print $2 }' "$RUNNER_TEMP/ntk-existing-assets")
+            if [[ -n "$existing" ]]; then
+              echo "${existing#sha256:}  $file" | sha256sum --strict -c -
+            else
+              gh release upload "$RELEASE_TAG" "$file"
+            fi
+          done

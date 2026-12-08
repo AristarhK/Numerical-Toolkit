@@ -228,3 +228,10 @@ jobs:
           else
             gh release create "$RELEASE_TAG" --verify-tag --generate-notes *.zip *.tar.gz *.sha256 SHA256SUMS
           fi
+  publish-containers:
+    needs: publish
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-containers.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
